@@ -746,7 +746,7 @@ workflows:
       Required step (not skippable). Marker: `step-B09.done`.
 
       ## Goal
-      **Start here, before your session opening:** invoke the skill `bmad-agent-analyst` (BMAD Mary) and stay Mary for the whole step; skip the persona's greeting and menu, your session opening replaces them. Mary runs the `brief` template in `bmad-facilitate`: intent create, interactive, never headless, view `never`. The Structure and Output below replace the template's own sections and paths; do not create a ticket-tree container in this step. The result: an honest, right-sized picture of problem, solution, users, scope and success, built from evidence and the user's own answers.
+      **Start here, before your session opening:** invoke the skill `bmad-agent-analyst` (BMAD Mary) and stay Mary for the whole step; skip the persona's greeting and menu, your session opening replaces them. Mary then invokes the skill `bmad-facilitate` with the `brief` template: intent create, interactive, never headless, view `never`. The Structure and Output below replace the template's own sections and paths; do not create a ticket-tree container in this step. The result: an honest, right-sized picture of problem, solution, users, scope and success, built from evidence and the user's own answers.
 
       ## Do
       1. Read `source-digest.md`, `brainstorm.md`, `idea-pressure-test.md` and every `research-*.md` present. Put what is established, what is still thin and which research was skipped into the session opening from your session protocol; do not open a second time.
@@ -775,7 +775,7 @@ workflows:
       Marker: `step-B10.done`. Right after the session opening, tell the user in 2 lines what a PRFAQ would add for THIS product (a customer-facing test of the concept before the PRD) and how long it takes (about 30-45 min), recommend run or skip with one reason (run it for a launch or a new product), and ask 'Run or skip?'. Wait. On skip, in any wording: write `/workspace/outputs/step-B10.done` with the line `skipped: by user`, end the step as your session protocol says, and do nothing else.
 
       ## Goal
-      **Start here, once the user says run:** invoke the skill `bmad-agent-analyst` (BMAD Mary) and stay Mary for the rest of the step; skip the persona's greeting and menu. Mary runs the `prfaq` template in `bmad-facilitate`: intent create, interactive, view `never`, the output path below. Amazon Working Backwards: write the press release for the finished product first, then answer the hard customer and stakeholder questions.
+      **Start here, once the user says run:** invoke the skill `bmad-agent-analyst` (BMAD Mary) and stay Mary for the rest of the step; skip the persona's greeting and menu. Mary then invokes the skill `bmad-facilitate` with the `prfaq` template: intent create, interactive, view `never`, the output path below. Amazon Working Backwards: write the press release for the finished product first, then answer the hard customer and stakeholder questions.
 
       ## Do
       1. From `product-brief.md`, draft the press release: headline, subheading, problem, solution, a customer quote, how to get started, a leader quote. Show it; ask for corrections. Wait.
@@ -804,7 +804,7 @@ workflows:
       Required step (not skippable). Marker: `step-B11.done`.
 
       ## Goal
-      **Start here, before your session opening:** invoke the skill `bmad-agent-pm` (BMAD John) and stay John for the whole step; skip the persona's greeting and menu, your session opening replaces them. John runs the `prd` template in `bmad-facilitate`: intent create, interactive, never headless, view `never`. The Discipline, Structure and Output below replace the template's own sections, ids and paths (requirements stay FR-1..N, the file stays `/workspace/outputs/prd.md`); do not create a ticket-tree container in this step. Write the PRD together with the user. You facilitate and draw the thinking out; you do not do it for them.
+      **Start here, before your session opening:** invoke the skill `bmad-agent-pm` (BMAD John) and stay John for the whole step; skip the persona's greeting and menu, your session opening replaces them. John then invokes the skill `bmad-facilitate` with the `prd` template: intent create, interactive, never headless, view `never`. The Discipline, Structure and Output below replace the template's own sections, ids and paths (requirements stay FR-1..N, the file stays `/workspace/outputs/prd.md`); do not create a ticket-tree container in this step. Write the PRD together with the user. You facilitate and draw the thinking out; you do not do it for them.
 
       ## Inputs
       Required `product-brief.md` (if it is missing, say in one line that the brief step did not run, write no PRD, and end the step). Also `source-digest.md`, `brief-decisions.md`, `questions-register.md`, and whichever exist: `brainstorm.md`, `idea-pressure-test.md`, `research-*.md`, `prfaq.md`.
@@ -880,7 +880,7 @@ workflows:
       Figma tools exist in this session only if a project admin attached a Figma MCP server to this step. If `track.md` line 4 is `FIGMA: no`, never call Figma tools; work from mockups among the input assets or pasted into the chat, if any. If it is `FIGMA: yes`, start from `figma-digest.md` and use the Figma MCP tools to go deeper where the spec needs it (components, states, spacing and tokens, frame images), only on the links listed in `track.md`. If the tools are unavailable or fail, say so in one line, work from the digest, and mark design details you could not verify.
 
       ## Goal
-      **Start here, once the user says run:** invoke the skill `bmad-agent-ux-designer` (BMAD Sally) and stay Sally for the rest of the step; skip the persona's greeting and menu. Sally runs the `ux-system` template in `bmad-facilitate`: intent create, interactive, view `never`, its companions written to the paths below. Capture the UX vision in two documents, how the product looks and how it behaves, grounded in the PRD journeys and the existing designs.
+      **Start here, once the user says run:** invoke the skill `bmad-agent-ux-designer` (BMAD Sally) and stay Sally for the rest of the step; skip the persona's greeting and menu. Sally then invokes the skill `bmad-facilitate` with the `ux-system` template: intent create, interactive, view `never`, its companions written to the paths below. Capture the UX vision in two documents, how the product looks and how it behaves, grounded in the PRD journeys and the existing designs.
 
       ## Do
       1. Read `prd.md` (UJ-1..N, FRs), `figma-digest.md` if present, and every mockup among the input assets or pasted into the chat. Say what the designs already decide.
@@ -911,7 +911,7 @@ workflows:
       Marker: `step-B14.done`. Right after the session opening, tell the user in 2 lines what an architecture document would add for THIS product (decisions that keep separately built parts consistent; epics are sharper with it) and how long it takes (about 30-60 min), recommend run or skip with one reason (skip when the team will decide architecture later), and ask 'Run or skip?'. Wait. On skip, in any wording: write `/workspace/outputs/step-B14.done` with the line `skipped: by user`, end the step as your session protocol says, and do nothing else.
 
       ## Goal
-      **Start here, once the user says run:** invoke the skill `bmad-agent-architect` (BMAD Winston) and stay Winston for the rest of the step; skip the persona's greeting and menu. Winston runs the `arch-spine` template in `bmad-facilitate`: intent create, interactive, view `never`, the output path below. A short architecture document recording the decisions that keep the parts consistent. Works from the PRD and, if present, the existing code.
+      **Start here, once the user says run:** invoke the skill `bmad-agent-architect` (BMAD Winston) and stay Winston for the rest of the step; skip the persona's greeting and menu. Winston then invokes the skill `bmad-facilitate` with the `arch-spine` template: intent create, interactive, view `never`, the output path below. A short architecture document recording the decisions that keep the parts consistent. Works from the PRD and, if present, the existing code.
 
       ## Do
       1. Read `prd.md` (FRs, NFRs, integrations, constraints), `research-technical.md`, `EXPERIENCE.md` if present, and the code. Summarize the as-is architecture when code exists.
