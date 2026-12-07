@@ -1,7 +1,7 @@
 format_version: 1
 namespace: aixle
 slug: prd-discovery
-version: 2
+version: 3
 name: PRD Discovery
 summary: 'Turn whatever material a team has about a product into a PRD: a fast grill-me
   track or a full discovery track built on the BMad Method.'
@@ -465,7 +465,7 @@ workflows:
          - **Text** (notes, emails, meeting notes, links): paste it into this chat.
          - **Images** (screenshots, mockups): paste or drop them into this terminal; each arrives as a file path in the chat, read it from there.
          - **Documents, PDFs, spreadsheets, archives**: these cannot be added during a run. They must be uploaded to the project's **Assets** first and selected under **Input assets** when a run is started. Offer two options: continue now with what is here (the missing files go under `Not seen`), or stop, upload them, and start a new run.
-         **Name clash check:** if any input asset has the same name as a file this workflow writes (`source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, any `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`, any `step-*.done`), warn the user: in later steps it would replace the workflow's own fresh file (for example an old `prd.md` would replace the validated one). Ask them to start a new run without it; if it is needed as a source, rename it in Assets first (for example `prd-previous.md`).
+         **Name clash check:** if any input asset has the same name as a file this workflow writes (`source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, any `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`, anything under `initiative-*/`, any `step-*.done`), warn the user: in later steps it would replace the workflow's own fresh file (for example an old `prd.md` would replace the validated one). Ask them to start a new run without it; if it is needed as a source, rename it in Assets first (for example `prd-previous.md`).
          In the same message ask: **'Are there Figma mockups that should also be analysed? If yes, paste the Figma file or frame links.'** Wait. Zero files is allowed only if the user confirms; then the digest is built from the chat.
       3. Ask three short questions in one message and wait: (a) is this a NEW product, a MIGRATION/rebuild of an existing system, or an EXTENSION of one; (b) which language the documents should be written in (default: the language the user writes in); (c) the **product folder** name where this run's files will be saved in the project's Assets: propose a short slug from the product name (lowercase letters, digits and dashes, for example `calm-day`) and let the user confirm or change it. Also ask who the **decision owner** is (the person whose written confirmation makes a decision final: a client, a founder, a product owner), if the assets do not say.
       4. Read the assets. Per source: what it is and the facts it states (goals, users and stakeholders, problems, requirements, constraints, integrations, named competitors, metrics, decisions already made), with pointers `file -> section/page`. Mockups: screens, flows, readable UI copy. Code: stack, modules, data model, what the product visibly does today.
@@ -746,7 +746,7 @@ workflows:
       Required step (not skippable). Marker: `step-B09.done`.
 
       ## Goal
-      BMAD `bmad-product-brief`, interactive (coaching) mode, never headless: an honest, right-sized picture of problem, solution, users, scope and success, built from evidence and the user's own answers.
+      **Start here, before your session opening:** invoke the skill `bmad-agent-analyst` (BMAD Mary) and stay Mary for the whole step; skip the persona's greeting and menu, your session opening replaces them. Mary runs the `brief` template in `bmad-facilitate`: intent create, interactive, never headless, view `never`. The Structure and Output below replace the template's own sections and paths; do not create a ticket-tree container in this step. The result: an honest, right-sized picture of problem, solution, users, scope and success, built from evidence and the user's own answers.
 
       ## Do
       1. Read `source-digest.md`, `brainstorm.md`, `idea-pressure-test.md` and every `research-*.md` present. Put what is established, what is still thin and which research was skipped into the session opening from your session protocol; do not open a second time.
@@ -775,7 +775,7 @@ workflows:
       Marker: `step-B10.done`. Right after the session opening, tell the user in 2 lines what a PRFAQ would add for THIS product (a customer-facing test of the concept before the PRD) and how long it takes (about 30-45 min), recommend run or skip with one reason (run it for a launch or a new product), and ask 'Run or skip?'. Wait. On skip, in any wording: write `/workspace/outputs/step-B10.done` with the line `skipped: by user`, end the step as your session protocol says, and do nothing else.
 
       ## Goal
-      BMAD `bmad-prfaq`, Amazon Working Backwards: write the press release for the finished product first, then answer the hard customer and stakeholder questions.
+      **Start here, once the user says run:** invoke the skill `bmad-agent-analyst` (BMAD Mary) and stay Mary for the rest of the step; skip the persona's greeting and menu. Mary runs the `prfaq` template in `bmad-facilitate`: intent create, interactive, view `never`, the output path below. Amazon Working Backwards: write the press release for the finished product first, then answer the hard customer and stakeholder questions.
 
       ## Do
       1. From `product-brief.md`, draft the press release: headline, subheading, problem, solution, a customer quote, how to get started, a leader quote. Show it; ask for corrections. Wait.
@@ -804,7 +804,7 @@ workflows:
       Required step (not skippable). Marker: `step-B11.done`.
 
       ## Goal
-      BMAD `bmad-prd`, interactive mode, never headless: write the PRD together with the user. You facilitate and draw the thinking out; you do not do it for them.
+      **Start here, before your session opening:** invoke the skill `bmad-agent-pm` (BMAD John) and stay John for the whole step; skip the persona's greeting and menu, your session opening replaces them. John runs the `prd` template in `bmad-facilitate`: intent create, interactive, never headless, view `never`. The Discipline, Structure and Output below replace the template's own sections, ids and paths (requirements stay FR-1..N, the file stays `/workspace/outputs/prd.md`); do not create a ticket-tree container in this step. Write the PRD together with the user. You facilitate and draw the thinking out; you do not do it for them.
 
       ## Inputs
       Required `product-brief.md` (if it is missing, say in one line that the brief step did not run, write no PRD, and end the step). Also `source-digest.md`, `brief-decisions.md`, `questions-register.md`, and whichever exist: `brainstorm.md`, `idea-pressure-test.md`, `research-*.md`, `prfaq.md`.
@@ -841,7 +841,7 @@ workflows:
       Required step; the user may still say 'skip validation': then write `/workspace/outputs/step-B12.done` with `skipped: by user` and end the step as your session protocol says. Marker: `step-B12.done`.
 
       ## Goal
-      BMAD `bmad-prd` validate mode: an independent quality gate on `prd.md`. You are not the author; be critical.
+      **Start here, before your session opening:** invoke the skill `bmad-facilitate` with intent validate on `prd.md`, the `prd` template's rubric and the rubric below (the rubric below wins where they differ). Validate writes no file: you apply the fixes and write `prd-validation.md` yourself, as Do and Output say. An independent quality gate. You are not the author; be critical.
 
       ## Rubric (cite FR and section ids)
       - **Traceability**: every FR realizes a UJ; every SM validates named FRs; counter-metrics exist; vision and scope match `product-brief.md`.
@@ -880,7 +880,7 @@ workflows:
       Figma tools exist in this session only if a project admin attached a Figma MCP server to this step. If `track.md` line 4 is `FIGMA: no`, never call Figma tools; work from mockups among the input assets or pasted into the chat, if any. If it is `FIGMA: yes`, start from `figma-digest.md` and use the Figma MCP tools to go deeper where the spec needs it (components, states, spacing and tokens, frame images), only on the links listed in `track.md`. If the tools are unavailable or fail, say so in one line, work from the digest, and mark design details you could not verify.
 
       ## Goal
-      BMAD `bmad-ux`: capture the UX vision in two documents, how the product looks and how it behaves, grounded in the PRD journeys and the existing designs.
+      **Start here, once the user says run:** invoke the skill `bmad-agent-ux-designer` (BMAD Sally) and stay Sally for the rest of the step; skip the persona's greeting and menu. Sally runs the `ux-system` template in `bmad-facilitate`: intent create, interactive, view `never`, its companions written to the paths below. Capture the UX vision in two documents, how the product looks and how it behaves, grounded in the PRD journeys and the existing designs.
 
       ## Do
       1. Read `prd.md` (UJ-1..N, FRs), `figma-digest.md` if present, and every mockup among the input assets or pasted into the chat. Say what the designs already decide.
@@ -911,7 +911,7 @@ workflows:
       Marker: `step-B14.done`. Right after the session opening, tell the user in 2 lines what an architecture document would add for THIS product (decisions that keep separately built parts consistent; epics are sharper with it) and how long it takes (about 30-60 min), recommend run or skip with one reason (skip when the team will decide architecture later), and ask 'Run or skip?'. Wait. On skip, in any wording: write `/workspace/outputs/step-B14.done` with the line `skipped: by user`, end the step as your session protocol says, and do nothing else.
 
       ## Goal
-      BMAD `bmad-architecture`: a short architecture document recording the decisions that keep the parts consistent. Works from the PRD and, if present, the existing code.
+      **Start here, once the user says run:** invoke the skill `bmad-agent-architect` (BMAD Winston) and stay Winston for the rest of the step; skip the persona's greeting and menu. Winston runs the `arch-spine` template in `bmad-facilitate`: intent create, interactive, view `never`, the output path below. A short architecture document recording the decisions that keep the parts consistent. Works from the PRD and, if present, the existing code.
 
       ## Do
       1. Read `prd.md` (FRs, NFRs, integrations, constraints), `research-technical.md`, `EXPERIENCE.md` if present, and the code. Summarize the as-is architecture when code exists.
@@ -939,19 +939,20 @@ workflows:
       Required step (not skippable). Marker: `step-B15.done`.
 
       ## Goal
-      BMAD `bmad-create-epics-and-stories`: break the PRD into epics and user stories ready for sprint planning.
+      **Start here, before your session opening:** invoke the skill `bmad-agent-po` (BMAD Sofia) and stay Sofia for the whole step; skip the persona's greeting and menu, your session opening replaces them. Turn the PRD into an initiative ticket (Sofia's `SPEC`) and slice it into epics and stories ready to build (`TICKETS`). Sofia keeps them as a BMAD ticket tree; this step also writes `epics.md`, the one-file view of that tree that the next steps and people read.
 
       ## Inputs
       Required `prd.md`. Use `architecture.md`, `DESIGN.md`, `EXPERIENCE.md` if present; if they were skipped, say so and note which stories carry design or technical uncertainty.
 
       ## Do
-      1. Propose the epic list: each epic delivers user value on its own (not a technical layer), named, with goal and the FRs it covers. Order by dependency and value. Show it and ask the user to approve, merge or split. Wait.
-      2. Per approved epic, write the stories: 'As a <user>, I want <capability>, so that <benefit>'; acceptance criteria in Given/When/Then; FRs covered; dependencies; size (S/M/L) and notes for UX or technical uncertainty. Each story is small enough for one developer session and testable on its own. Show each epic's stories; ask for corrections. Wait.
+      1. Create the initiative from `prd.md` in `/workspace/outputs/initiative-<FOLDER from track.md line 6>/`, citing the FR ids verbatim, and propose the epic list: each epic delivers user value on its own (not a technical layer), named, with goal and the FRs it covers. Order by dependency and value. Show it and ask the user to approve, merge or split. Wait.
+      2. Per approved epic, write the stories in the tree: 'As a <user>, I want <capability>, so that <benefit>'; acceptance criteria; FRs covered; dependencies; size (S/M/L) and notes for UX or technical uncertainty. Each story is small enough for one developer session and testable on its own. Show each epic's stories; ask for corrections. Wait.
       3. Coverage: every FR maps to at least one story; list FRs not covered and why (deferred, non-goal). Every NFR is reflected in acceptance criteria or a dedicated story.
       4. Log every epic merge or split and every scope decision made here in `prd-decisions.md` (append). Do not rewrite `prd.md` here: if a story changes or contradicts an FR, list it under `## PRD changes needed` at the top of `epics.md`, with the FR id and the decision.
+      5. Write `epics.md` from the tree, so it says exactly what the tickets say.
 
       ## Output
-      `/workspace/outputs/epics.md`: epic list, then per epic its stories in the format above, then an FR -> story coverage matrix and the uncovered list; updated `prd-decisions.md`.
+      `/workspace/outputs/initiative-<FOLDER>/`: Sofia's ticket tree (the initiative ticket, its epics and their stories). `/workspace/outputs/epics.md`: epic list, then per epic its stories in the format above with each story's ticket path, then an FR -> story coverage matrix and the uncovered list; updated `prd-decisions.md`.
       Then end the step as your session protocol says, and state epic count, story count and uncovered FRs in your closing message.
     agent: prd_pm
     depends_on:
@@ -968,10 +969,10 @@ workflows:
       Marker: `step-B16.done`. Right after the session opening, tell the user in 2 lines what the readiness check adds (one cross-document consistency gate before development; about 10-20 min), recommend running it, and ask 'Run or skip?'. Wait. On skip, in any wording: write `/workspace/outputs/step-B16.done` with the line `skipped: by user`, end the step as your session protocol says, and do nothing else.
 
       ## Goal
-      BMAD implementation readiness (`bmad-sprint-planning`, readiness check): is the planning complete and consistent enough to start building?
+      **Start here, once the user says run:** invoke the skill `bmad-agent-po` (BMAD Sofia), skipping the persona's greeting and menu, and have her run `VALIDATE` on the ticket tree; then, as yourself, check the documents against each other. Is the planning complete and consistent enough to start building?
 
       ## Do
-      1. Cross-check `product-brief.md`, `prd.md`, `prd-validation.md`, `DESIGN.md`/`EXPERIENCE.md`, `architecture.md`, `epics.md`, `questions-register.md` (whichever exist): every FR in a story; stories consistent with UX and architecture; no open question that blocks an epic in the first sprint; nothing contradicts across documents.
+      1. Copy the `initiative-*` folder from `/workspace/assets/` to `/workspace/outputs/` and run Sofia's `VALIDATE` on these tickets; her findings go into the verdict. Then cross-check `product-brief.md`, `prd.md`, `prd-validation.md`, `DESIGN.md`/`EXPERIENCE.md`, `architecture.md`, `epics.md`, the ticket tree and `questions-register.md` (whichever exist): every FR in a story; stories consistent with UX and architecture; no open question that blocks an epic in the first sprint; nothing contradicts across documents.
       2. Show the verdict and the blocking items; for each, ask the user to decide or defer. Wait.
       3. Write a one-page index of all documents produced in this run, in reading order, with status.
 
@@ -998,7 +999,7 @@ workflows:
 
       ## Do
       1. Read the product folder from `track.md` line 6 (`FOLDER: <slug>`). If it is missing, use a lowercase dashed slug of the product name and say so.
-      2. For each of these files that exists in `/workspace/assets/`, call `promote_asset` with its name and `folder: "<slug>"`: `source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, every `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`. They all come from earlier steps, so each is already a run file; when a file was written by several steps, the newest version is taken (for `prd.md` that is the validated one from B12). Never save the `step-*.done` marker files.
+      2. For each of these files that exists in `/workspace/assets/`, call `promote_asset` with its name and `folder: "<slug>"`: `source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, every `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`, and every file of the `initiative-<FOLDER>/` ticket tree (its names start with `initiative-`; keep each name as it is). They all come from earlier steps, so each is already a run file; when a file was written by several steps, the newest version is taken (for `prd.md` that is the validated one from B12). Never save the `step-*.done` marker files.
       3. If a call fails, say which file and why in one line, and continue with the others.
       4. Report in a short list: each file saved, its folder and version; any file that was missing or failed.
 

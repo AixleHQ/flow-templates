@@ -35,8 +35,9 @@ select and from your answers.
 `brief-decisions.md`, `prfaq.md`, `prd.md` with globally numbered FRs (each with a
 source and a confirmation status), `prd-addendum.md`, `prd-decisions.md`,
 `prd-validation.md`, `questions-register.md`, `DESIGN.md` / `EXPERIENCE.md`,
-`architecture.md`, `epics.md`, `readiness-report.md`. You only get the optional
-documents for the steps you keep.
+`architecture.md`, `epics.md` with the `initiative-<folder>/` ticket tree it
+summarizes, `readiness-report.md`. You only get the optional documents for the
+steps you keep.
 
 ## How to run it
 
@@ -129,8 +130,9 @@ to-prd) and to-tickets (formerly to-issues), under the MIT License below.
 
 **PRD Full Discovery.** This workflow is built on the BMad Method
 (https://github.com/bmad-code-org/BMAD-METHOD) and uses its skills: brainstorming,
-deep recon, product brief, PRFAQ, PRD, UX, architecture, epics and stories, and
-sprint planning. The BMad Method is open source under the MIT License below.
+deep recon, facilitation (product brief, PRFAQ, PRD, UX, architecture) and the
+product owner's ticket tree (epics and stories), from BMad Method 7. The BMad
+Method is open source under the MIT License below.
 BMad™, BMad Method™ and BMad Core™ are trademarks of BMad Code, LLC. This template
 is an independent workflow. It is not affiliated with, endorsed, approved or
 certified by BMad Code, LLC.
