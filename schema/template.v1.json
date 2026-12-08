@@ -120,11 +120,17 @@
             "enum": [
               "github",
               "gitlab",
+              "bitbucket",
               "slack",
+              "teams",
+              "chat",
               "azure_devops",
               "coder",
               "jira",
-              "tracker"
+              "linear",
+              "youtrack",
+              "tracker",
+              "pull_requests"
             ]
           },
           "uniqueItems": true
@@ -663,11 +669,17 @@
                 "enum": [
                   "github",
                   "gitlab",
+                  "bitbucket",
                   "slack",
+                  "teams",
+                  "chat",
                   "azure_devops",
                   "coder",
                   "jira",
-                  "tracker"
+                  "linear",
+                  "youtrack",
+                  "tracker",
+                  "pull_requests"
                 ]
               },
               "files": {
@@ -935,13 +947,19 @@
                   "type": "string",
                   "maxLength": 128
                 },
+                "reasoning_effort": {
+                  "type": "string"
+                },
                 "required_agent_runtime": {
                   "enum": [
                     "claude_code",
                     "cursor_cli",
                     "codex",
                     "gemini_cli",
-                    "antigravity_cli"
+                    "antigravity_cli",
+                    "grok",
+                    "kiro_cli",
+                    "copilot_cli"
                   ]
                 },
                 "allow_non_interactive": {
@@ -984,7 +1002,13 @@
               "required": [
                 "key",
                 "name"
-              ]
+              ],
+              "dependentRequired": {
+                "reasoning_effort": [
+                  "preferred_model",
+                  "required_agent_runtime"
+                ]
+              }
             }
           }
         },
@@ -1039,11 +1063,13 @@
             "properties": {
               "kind": {
                 "enum": [
-                  "slack",
+                  "chat",
                   "schedule",
                   "webhook",
                   "event",
-                  "tracker"
+                  "tracker",
+                  "pull_request",
+                  "email"
                 ]
               },
               "workflow": {
@@ -1097,8 +1123,24 @@
                 "type": "integer",
                 "minimum": 0
               },
-              "notify_on_failure": {
-                "type": "boolean"
+              "status_reporting": {
+                "enum": [
+                  "none",
+                  "failures",
+                  "lifecycle"
+                ]
+              },
+              "chat_provider": {
+                "enum": [
+                  "slack",
+                  "teams"
+                ]
+              },
+              "sender_policy": {
+                "enum": [
+                  "anyone",
+                  "members"
+                ]
               },
               "verification_strategy": {
                 "enum": [
@@ -1114,6 +1156,18 @@
                   "other_workflows",
                   "always"
                 ]
+              },
+              "copy_attachments": {
+                "type": "boolean"
+              },
+              "clickable_by": {
+                "enum": [
+                  "project_members",
+                  "anyone"
+                ]
+              },
+              "lock_buttons": {
+                "type": "boolean"
               }
             },
             "required": [
