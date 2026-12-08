@@ -31,7 +31,7 @@ agents:
     when the run started, plus every earlier step's outputs), repositories in `/workspace/repo/`,
     and what the user pastes in chat (a pasted or dropped image arrives as a file
     path). Write only to `/workspace/outputs/`, with exactly the file names the step
-    gives; update a file in place instead of creating variants. The workflow is project-agnostic:
+    gives; update a file in place instead of creating variants. When a step publishes a page, also write in the folders the `prd-pages` skill names. The workflow is project-agnostic:
     take every project specific from the assets and the user.\n- **Language.** Talk
     to the user in the language they write in, whatever other settings say. Write
     every document in the `LANG:` from `track.md` (in the first step, the language
@@ -94,7 +94,7 @@ agents:
     *Input assets* when the run started, plus every earlier step's outputs), repositories
     in `/workspace/repo/`, and what the user pastes in chat (a pasted or dropped image
     arrives as a file path). Write only to `/workspace/outputs/`, with exactly the
-    file names the step gives; update a file in place instead of creating variants.
+    file names the step gives; update a file in place instead of creating variants. When a step publishes a page, also write in the folders the `prd-pages` skill names.
     The workflow is project-agnostic: take every project specific from the assets
     and the user.\n- **Language.** Talk to the user in the language they write in,
     whatever other settings say. Write every document in the `LANG:` from `track.md`.\n-
@@ -228,6 +228,18 @@ tools:
   platform: promote_asset
 - key: share_asset
   platform: share_asset
+- key: page_create
+  platform: page_create
+- key: request_review
+  platform: request_review
+- key: review_complete
+  platform: review_complete
+skills:
+- key: prd_pages
+  path: skills/prd_pages/SKILL.md
+  files:
+  - path: scripts/render_docs.py
+    from: skills/prd_pages/scripts/render_docs.py
 workflows:
 - key: prd_fast_grill_me
   name: PRD Fast (grill-me)
@@ -235,7 +247,8 @@ workflows:
     the grill-me method. Before starting, upload documents, PDFs and code archives
     to the project''s Assets and select them under Input assets; during the run you
     can paste text and images. 00 digest -> F1 grill rounds over the design tree ->
-    F2 PRD (to-prd template) -> F3 vertical-slice issues (to-issues). Figma is optional
+    F2 PRD (to-prd template, optionally reviewed on a page) -> F3 vertical-slice issues
+    (to-issues) -> S save, with the documents published as one page. Figma is optional
     and off by default: to analyse mockups, attach a Figma MCP server to steps 00
     and F1. For fuller discovery, use a workflow such as ''PRD Full Discovery'' if
     installed.'
@@ -357,11 +370,21 @@ workflows:
          - **Further Notes**: open questions and evidence gaps from `open-questions.md`, assumptions (decisions the user accepted as a recommendation), sources not seen.
       4. Nothing settled in `grill-log.md` may be dropped or contradicted; nothing not settled may appear as a decision (items marked `open` in the grill log go to Further Notes, never into stories as decided). Self-check both, and that every requirement in `source-digest.md` is either covered by a user story or listed in Out of Scope. Then check every basis in brackets against the `answered by` column of `grill-log.md`: each Q-id answered by `accepted recommendation` or `accepted, confirmed in high-impact check` is written `(Qn, accepted)`, each Q-id answered by `user` is written `(Qn)`. Fix any mismatch.
       5. Show the PRD summary (story count, key decisions, open items) and ask the user to confirm or correct. Apply corrections.
+      6. Once the user has confirmed the PRD, offer a review on a page in one line: 'Publish the PRD as a page for review? The decision owner and others read it in a browser and mark what is wrong next to the story; their notes come back into this session.' Wait. On no, go to Output.
+
+      ## Review on a page (only when the user said yes)
+      **Start here:** invoke the skill `prd-pages` and follow it for publishing, sharing and every review round. Render `prd.md` with `open-questions.md` after it, title '<product>: PRD for review'; make the page (`prd-review` in `pages.md`) and open a review whose note names what to check: the user stories, the implementation decisions and the open questions. This PRD has no `Confirmation:` fields: record the decision owner's verdict and every change in `prd-decisions.md`, keep each story's basis in brackets and add `review <id>` to the basis of a story a review changed. A note that reopens something `grill-log.md` settled is a decision for the user, asked as such. When the user says the review is done, close it as the skill says.
 
       ## Output
-      `/workspace/outputs/prd.md` (frontmatter: title, created, status: draft, method: grill-me). The last step saves it to the project.
+      `/workspace/outputs/prd.md` (frontmatter: title, created, status: draft, method: grill-me). After a review on a page also `/workspace/outputs/pages.md` and `/workspace/outputs/prd-decisions.md`. The last step saves them to the project.
       Then end the step as your session protocol says, and state in your closing message the story count and the open items count.
     agent: prd_pm
+    tools:
+    - page_create
+    - request_review
+    - review_complete
+    skills:
+    - prd_pages
     depends_on:
     - f1_fast_track_grill_me
     on_failure: fail
@@ -421,13 +444,18 @@ workflows:
 
       ## Do
       1. Read the product folder from `track.md` line 6 (`FOLDER: <slug>`). If it is missing, use a lowercase dashed slug of the product name and say so.
-      2. For each of these files that exists in `/workspace/assets/`, call `promote_asset` with its name and `folder: "<slug>"`: `source-digest.md`, `figma-digest.md`, `track.md`, `design-tree.md`, `grill-log.md`, `open-questions.md`, `prd.md`, `issues.md`. They all come from earlier steps, so each is already a run file.
+      2. For each of these files that exists in `/workspace/assets/`, call `promote_asset` with its name and `folder: "<slug>"`: `source-digest.md`, `figma-digest.md`, `track.md`, `design-tree.md`, `grill-log.md`, `open-questions.md`, `prd.md`, `prd-decisions.md`, `issues.md`. They all come from earlier steps, so each is already a run file.
       3. If a call fails, say which file and why in one line, and continue with the others.
-      4. Report in a short list: each file saved, its folder and version; any file that was missing or failed.
+      4. **The documents as one page.** Invoke the skill `prd-pages` and follow it. Render, in this order, whichever exist: `prd.md`, `issues.md`, `open-questions.md`, `source-digest.md`; title '<product>: PRD and issues', note 'PRD Fast, <date>'. Make the page (`pack` in `pages.md`), then `promote_asset` `pages.md` into the same folder. If pages are off, say so in one line as the skill says: the files are saved anyway.
+      5. Report in a short list: each file saved, its folder and version; any file that was missing or failed; how many FRs `prd.md` marks Confirmed, Assumed and Open, counted in the file, never assumed; the page's address and how to share it.
 
       ## Output
-      No new files. This is the last step: end it as your session protocol says, with 'to finish the run'.
+      `/workspace/outputs/pages.md` when the page was made. This is the last step: end it as your session protocol says, with 'to finish the run'.
     agent: prd_analyst
+    tools:
+    - page_create
+    skills:
+    - prd_pages
     depends_on:
     - f3_fast_track_issues_to_issues
     on_failure: fail
@@ -443,8 +471,10 @@ workflows:
     the run you can paste text and images. 00 digest and choice of optional steps
     -> optional brainstorming, pressure-test, research (market, competitive, domain,
     technical, user voice, academic) -> product brief -> optional PRFAQ -> PRD ->
-    validation -> optional UX, architecture -> epics and stories -> optional readiness
-    check. Optional steps dropped in step 00 are skipped automatically (skip policy
+    validation -> optional review of the PRD on a page -> optional UX (with the key
+    screens on a page), architecture -> epics and stories -> optional readiness check
+    -> save, with the discovery pack published as one page. Pages need Allow pages
+    in this project on. Optional steps dropped in step 00 are skipped automatically (skip policy
     ''if outputs exist'' + step-<ID>.done markers); kept ones still ask ''run or skip?''.
     Figma is optional and off by default: to analyse mockups, attach a Figma MCP server
     to steps 00 and B13. Independent workflow, not affiliated with or endorsed by
@@ -465,7 +495,7 @@ workflows:
          - **Text** (notes, emails, meeting notes, links): paste it into this chat.
          - **Images** (screenshots, mockups): paste or drop them into this terminal; each arrives as a file path in the chat, read it from there.
          - **Documents, PDFs, spreadsheets, archives**: these cannot be added during a run. They must be uploaded to the project's **Assets** first and selected under **Input assets** when a run is started. Offer two options: continue now with what is here (the missing files go under `Not seen`), or stop, upload them, and start a new run.
-         **Name clash check:** if any input asset has the same name as a file this workflow writes (`source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, any `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`, anything under `initiative-*/`, any `step-*.done`), warn the user: in later steps it would replace the workflow's own fresh file (for example an old `prd.md` would replace the validated one). Ask them to start a new run without it; if it is needed as a source, rename it in Assets first (for example `prd-previous.md`).
+         **Name clash check:** if any input asset has the same name as a file this workflow writes (`source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, any `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`, `prd-review.md`, `pages.md`, anything under `initiative-*/`, any `step-*.done`), warn the user: in later steps it would replace the workflow's own fresh file (for example an old `prd.md` would replace the validated one). Ask them to start a new run without it; if it is needed as a source, rename it in Assets first (for example `prd-previous.md`).
          In the same message ask: **'Are there Figma mockups that should also be analysed? If yes, paste the Figma file or frame links.'** Wait. Zero files is allowed only if the user confirms; then the digest is built from the chat.
       3. Ask three short questions in one message and wait: (a) is this a NEW product, a MIGRATION/rebuild of an existing system, or an EXTENSION of one; (b) which language the documents should be written in (default: the language the user writes in); (c) the **product folder** name where this run's files will be saved in the project's Assets: propose a short slug from the product name (lowercase letters, digits and dashes, for example `calm-day`) and let the user confirm or change it. Also ask who the **decision owner** is (the person whose written confirmation makes a decision final: a client, a founder, a product owner), if the assets do not say.
       4. Read the assets. Per source: what it is and the facts it states (goals, users and stakeholders, problems, requirements, constraints, integrations, named competitors, metrics, decisions already made), with pointers `file -> section/page`. Mockups: screens, flows, readable UI copy. Code: stack, modules, data model, what the product visibly does today.
@@ -478,12 +508,12 @@ workflows:
          - Before you write the readback, re-read each source once and check that each of its open items and sensitive mentions is in the digest.
       5. Figma (see the section below), only if the user gave links.
       6. Show a readback of at most 12 lines: what the product is, what the assets settle, the biggest unknowns, and the sensitive topics. Ask the user to confirm or correct it. If you propose a source precedence (for example 'document A supersedes document B'), ask it as its own question.
-      7. Show the optional steps as one numbered list, each with a one-line 'run / skip' recommendation specific to this product: B01 Brainstorming, B02 Idea pressure-test, B03 Market research, B04 Competitive research, B05 Domain research, B06 Technical research, B07 User-voice research, B08 Academic literature, B10 PRFAQ, B13 UX specification, B14 Architecture, B16 Readiness check. Ask: 'Which of these should I drop now? Dropped steps are skipped automatically, with no session; the ones you keep will each still ask "run or skip?" when they come up. Reply e.g. "drop 3, 8, 10", "keep all", or "as recommended".' Wait. Required steps (B09 brief, B11 PRD, B12 validation, B15 epics, B17 save) cannot be dropped.
+      7. Show the optional steps as one numbered list, each with a one-line 'run / skip' recommendation specific to this product: B01 Brainstorming, B02 Idea pressure-test, B03 Market research, B04 Competitive research, B05 Domain research, B06 Technical research, B07 User-voice research, B08 Academic literature, B10 PRFAQ, B12R PRD review on a page (the decision owner and stakeholders read the PRD in a browser and mark what is wrong; needs pages on in the project), B13 UX specification, B14 Architecture, B16 Readiness check. Ask: 'Which of these should I drop now? Dropped steps are skipped automatically, with no session; the ones you keep will each still ask "run or skip?" when they come up. Reply e.g. "drop 3, 8, 10", "keep all", or "as recommended".' Wait. Required steps (B09 brief, B11 PRD, B12 validation, B15 epics, B17 save) cannot be dropped.
          **Read the answer literally.** 'As recommended' means your list as shown. Any other reply that does not decide every optional step (for example 'do market and competitor research'): show your reading as 'keep: … / drop: …' and ask again. Never fill the gaps with your own recommendation.
       8. Write the skip markers (section below), then show the route in one line, e.g. 'Route: 00 -> B03 -> B04 -> B09 -> B11 -> B12 -> B15 -> B17', and ask the user to confirm.
 
       ## Skip markers (how steps get skipped without a session)
-      A later step is skipped automatically, with no session and no click, when a file named `step-<ID>.done` already exists in the run's outputs. For every optional step the user dropped, write `/workspace/outputs/step-<ID>.done` containing one line: `skipped by step 00: <reason>`. Use exactly these IDs: B01, B02, B03, B04, B05, B06, B07, B08, B10, B13, B14, B16. Never write a marker for a step on the route, and never for B09, B11, B12, B15, B17.
+      A later step is skipped automatically, with no session and no click, when a file named `step-<ID>.done` already exists in the run's outputs. For every optional step the user dropped, write `/workspace/outputs/step-<ID>.done` containing one line: `skipped by step 00: <reason>`. Use exactly these IDs: B01, B02, B03, B04, B05, B06, B07, B08, B10, B12R, B13, B14, B16. Never write a marker for a step on the route, and never for B09, B11, B12, B15, B17.
 
       ## Figma (optional, off by default)
       - This workflow ships without a Figma connection. Figma tools exist in this session only if a project admin has attached a Figma MCP server to this step and to step B13.
@@ -867,6 +897,42 @@ workflows:
     max_retries: 0
     allow_non_interactive: false
     bmad_enabled: true
+  - key: b12r_prd_review_on_a_page_optional
+    name: B12R PRD review on a page (optional)
+    instructions: |-
+      ## Optional step: run or skip
+      Marker: `step-B12R.done`. Right after the session opening, tell the user in 2 lines what a review on a page adds for THIS product (the decision owner and other stakeholders read the validated PRD in a browser, mark what is wrong next to the requirement and confirm requirements in writing; their notes come back into this session) and how long it takes (as long as the reviewers need; this session can wait for them), recommend run or skip with one reason (run it when people outside this session must confirm requirements), and ask 'Run or skip?'. Wait. On skip, in any wording: write `/workspace/outputs/step-B12R.done` with the line `skipped: by user`, end the step as your session protocol says, and do nothing else.
+
+      ## Goal
+      **Start here, once the user says run:** invoke the skill `prd-pages` and follow it for publishing, sharing and every review round. Put the validated PRD in front of the decision owner and stakeholders, bring their notes back into the PRD, and record who confirmed what.
+
+      ## Do
+      1. Copy `prd.md`, `questions-register.md` and `prd-decisions.md` from `/workspace/assets/` to `/workspace/outputs/` and work on those copies (`prd.md` is the validated one from B12, `status: reviewed`).
+      2. Render `prd.md` with `questions-register.md` after it; title '<product>: PRD for review', note 'Version for review, <date>: mark what is wrong next to the requirement'. Make the page (`prd-review` in `pages.md`) and open a review whose note names what to check: the requirements, the open questions the decision owner owns (by Q-id), and every requirement not yet Confirmed.
+      3. Tell the user how to share the page (the skill's Sharing) and who should review it: the decision owner (`DECISION_OWNER` in `track.md`) and the owners of open questions. Say that this session can stay open while they review, and wait.
+      4. Handle every arrival of feedback as the skill says. Keep FR numbering stable: a removed FR becomes `FR-n — Removed (<decision>)`, a new one takes the next free number. A decision that changes the brief goes into `product-brief.md` and `brief-decisions.md` (copy them to outputs first). An open question a reviewer answered moves to answered in `questions-register.md`, with the review as its source; it is decided only when the decision owner's answer counts as confirmation under the skill's rule.
+      5. When the user says the review is done, close it as the skill says. If they want another round, publish the new version and open a new review.
+
+      ## Output
+      `/workspace/outputs/prd.md` (keep `status: reviewed`), `questions-register.md` and `prd-decisions.md`, plus `product-brief.md` and `brief-decisions.md` if they changed; `/workspace/outputs/pages.md`; and `/workspace/outputs/prd-review.md`: the page's address, each review round (version, reviewers as member or visitor, verdicts), every note and what was done about it, the requirements confirmed in this step, and what is still open. Then end the step as your session protocol says, and state in your closing message how many notes came in, how many changed the PRD, and the counts FRs Confirmed / Assumed / Open.
+    agent: prd_pm
+    tools:
+    - page_create
+    - request_review
+    - review_complete
+    skills:
+    - prd_pages
+    depends_on:
+    - b12_prd_validation
+    on_failure: fail
+    skip_policy: if_outputs_exist
+    max_retries: 0
+    allow_non_interactive: false
+    bmad_enabled: false
+    output_asset_specs:
+    - name: step-B12R.done
+      required: true
+      asset_type: file
   - key: b13_ux_specification_optional
     name: B13 UX specification (optional)
     instructions: |-
@@ -886,12 +952,25 @@ workflows:
       1. Read `prd.md` (UJ-1..N, FRs), `figma-digest.md` if present, and every mockup among the input assets or pasted into the chat. Say what the designs already decide.
       2. Agree with the user, a few questions at a time: platforms, information architecture, key screens per journey, interaction patterns, states (empty, loading, error), accessibility level, visual direction (or 'follow the designs').
       3. Map every UJ to screens and every screen to the FRs it serves; flag FRs with no screen and screens with no FR.
+      4. Once both documents are agreed, offer in one line: 'Draw the key screens as a clickable page? You and others click through them and mark any element; the notes come back here.' Wait. On no, go to Output.
+
+      ## Key screens on a page (only when the user said yes)
+      Invoke the skill `prd-pages` for publishing, sharing and the review; draw the screens by hand as the `flow-canvas` skill says (it comes with `page_create`).
+      1. Draw the screens of the main journeys, at most six, in one folder `/workspace/page-build/mockups/`: one `index.html` (with its CSS beside it, nothing from the network) that shows each screen as its own block with `data-flow-id="screen-<slug>"` and a heading naming the screen and the UJ it serves; every control or region a reviewer may point at gets its own `data-flow-id`. Use the tokens and components of `DESIGN.md`, the copy and states of `EXPERIENCE.md` (empty and error states where it names them), and real-looking sample content marked once as sample. Buttons and links move between the screens with plain JavaScript.
+      2. Make the page (`mockups` in `pages.md`), title '<product>: key screens', and open a review whose note asks reviewers to mark what is wrong or missing on each screen. Tell the user how to share it, and wait.
+      3. Feedback names the screen and element by its id. Change `DESIGN.md` or `EXPERIENCE.md` first, then the page, and publish the new version with `page_publish`. When the user says the review is done, close it as the `prd-pages` skill says.
 
       ## Output
-      `/workspace/outputs/DESIGN.md` (visual language, components, layout, tokens if known; cite Figma frame links where taken from Figma) and `/workspace/outputs/EXPERIENCE.md` (IA, journeys -> screens, interactions, states, accessibility, UJ/FR mapping, open UX questions). Then end the step as your session protocol says.
+      `/workspace/outputs/DESIGN.md` (visual language, components, layout, tokens if known; cite Figma frame links where taken from Figma) and `/workspace/outputs/EXPERIENCE.md` (IA, journeys -> screens, interactions, states, accessibility, UJ/FR mapping, open UX questions; with a page of key screens, its address under `## Key screens`). After a page, also `/workspace/outputs/pages.md`. Then end the step as your session protocol says.
     agent: prd_pm
+    tools:
+    - page_create
+    - request_review
+    - review_complete
+    skills:
+    - prd_pages
     depends_on:
-    - b12_prd_validation
+    - b12r_prd_review_on_a_page_optional
     on_failure: fail
     skip_policy: if_outputs_exist
     max_retries: 0
@@ -999,13 +1078,18 @@ workflows:
 
       ## Do
       1. Read the product folder from `track.md` line 6 (`FOLDER: <slug>`). If it is missing, use a lowercase dashed slug of the product name and say so.
-      2. For each of these files that exists in `/workspace/assets/`, call `promote_asset` with its name and `folder: "<slug>"`: `source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, every `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`, and every file of the `initiative-<FOLDER>/` ticket tree (its names start with `initiative-`; keep each name as it is). They all come from earlier steps, so each is already a run file; when a file was written by several steps, the newest version is taken (for `prd.md` that is the validated one from B12). Never save the `step-*.done` marker files.
+      2. For each of these files that exists in `/workspace/assets/`, call `promote_asset` with its name and `folder: "<slug>"`: `source-digest.md`, `figma-digest.md`, `track.md`, `brainstorm.md`, `idea-pressure-test.md`, every `research-*.md`, `product-brief.md`, `brief-decisions.md`, `brief-addendum.md`, `prfaq.md`, `prd.md`, `prd-addendum.md`, `prd-decisions.md`, `prd-validation.md`, `questions-register.md`, `prd-review.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`, and every file of the `initiative-<FOLDER>/` ticket tree (its names start with `initiative-`; keep each name as it is). They all come from earlier steps, so each is already a run file; when a file was written by several steps, the newest version is taken (for `prd.md` that is the one from B12R when it ran, otherwise the validated one from B12). Never save the `step-*.done` marker files.
       3. If a call fails, say which file and why in one line, and continue with the others.
-      4. Report in a short list: each file saved, its folder and version; any file that was missing or failed.
+      4. **The discovery pack as one page.** Invoke the skill `prd-pages` and follow it. Render, in this reading order, whichever exist: `product-brief.md`, `prd.md`, `questions-register.md`, `prd-review.md`, `DESIGN.md`, `EXPERIENCE.md`, `architecture.md`, `epics.md`, `readiness-report.md`; title '<product>: discovery pack', note 'PRD Full Discovery, <date>'. Make the page (`pack` in `pages.md`), then `promote_asset` `pages.md` into the same folder. If pages are off, say so in one line as the skill says: the files are saved anyway.
+      5. Report in a short list: each file saved, its folder and version; any file that was missing or failed; how many FRs `prd.md` marks Confirmed, Assumed and Open, counted in the file, never assumed; every page in `pages.md` with its address, and how to share them.
 
       ## Output
-      No new files. This is the last step: end it as your session protocol says, with 'to finish the run'.
+      `/workspace/outputs/pages.md` when the page was made. This is the last step: end it as your session protocol says, with 'to finish the run'.
     agent: prd_analyst
+    tools:
+    - page_create
+    skills:
+    - prd_pages
     depends_on:
     - b16_implementation_readiness_check_optional
     on_failure: fail
