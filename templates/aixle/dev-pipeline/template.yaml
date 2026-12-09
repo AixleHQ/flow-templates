@@ -632,7 +632,7 @@ workflows:
 
       **The ticket tree.** When `PLANNING_DIR` is set it holds one BMad Method ticket tree,
       `PLANNING_DIR/initiative-<slug>/` (Plan Bootstrap writes it; Scope Change adds to it). Below it is
-      called TREE: `/workspace/repo/<PLANNING_DIR>/initiative-<slug>` on `{{inputs.integration_branch}}`. Read
+      called TREE: `/workspace/repo/<repo>/<PLANNING_DIR>/initiative-<slug>` (`<repo>`: the repository's folder, as the session context lists it) on `{{inputs.integration_branch}}`. Read
       it only through `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace <command> <TREE>`, one JSON object
       per call: `next` lists `ready_to_refine`, `ready_to_start`, `in_progress` and `blocked`; `status`
       gives every ticket's status and the dependency flags; `find <TREE> <ref>` resolves one story — its
@@ -1200,7 +1200,7 @@ workflows:
       A card you create will be built, tested, deployed and paid for.
 
       You never write to the tracker (no comments, no transitions). You write to the project repository
-      (`/workspace/repo`) **only** for the product spec at `SPEC_PATH` and, when `PLANNING_DIR` is set, for
+      (`/workspace/repo/<repo>`) **only** for the product spec at `SPEC_PATH` and, when `PLANNING_DIR` is set, for
       the ticket tree there (new stories and their story files, section 2) — always on a `docs/spec-…`
       branch and through a PR into `{{inputs.integration_branch}}` (section 6). Never a story's status
       (`tickets.py mark`): its only writers are Implementation and Verify. Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root —
@@ -1226,7 +1226,7 @@ workflows:
          `[AMENDED …]` / `[NEW …]` block under it; a later block beats the text above it. Open questions are
          recorded in the spec; a requirement that cites one is gated. When `PLANNING_DIR` is set, also
          the ticket tree there: `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace status <TREE>` and
-         `find <TREE> <ref>`, where TREE is `/workspace/repo/<PLANNING_DIR>/initiative-<slug>`.
+         `find <TREE> <ref>`, where TREE is `/workspace/repo/<repo>/<PLANNING_DIR>/initiative-<slug>` (`<repo>`: the repository's folder, as the session context lists it).
       2. **The tracker ticket**, when the card title carries a tracker key (`PROJ-123`) and a tracker tool is
          available in the session: description, acceptance criteria, parent epic, linked tickets. Read it;
          never write to it.
@@ -1287,7 +1287,7 @@ workflows:
       and say so: a cycle deadlocks the Planner, which will simply report nothing runnable.
 
       **When `PLANNING_DIR` is set, the plan too.** The same slice lands as stories in the BMad ticket tree,
-      in the same PR as any spec change (section 6). TREE is `/workspace/repo/<PLANNING_DIR>/initiative-<slug>`
+      in the same PR as any spec change (section 6). TREE is `/workspace/repo/<repo>/<PLANNING_DIR>/initiative-<slug>` (`<repo>`: the repository's folder, as the session context lists it)
       on your branch; `tickets.py` is `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace`.
 
       - **Stories** — each into the existing epic it belongs to: `tickets.py add <epic folder>` with one JSON
@@ -1471,7 +1471,7 @@ workflows:
         2. the tracker ticket: if the card title carries a tracker key (`PROJ-123`) and a tracker tool is available in the session, the ticket — description, acceptance criteria, parent epic, links — is the spec; otherwise the card description is the spec. Agents never write to the tracker (no comments, no transitions);
         3. the repository's own docs: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/`, the architecture and testing-strategy documents;
         4. `decision` comments on the card and on the cards it links.
-      - **The project repository**, checked out at `/workspace/repo`. Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist — before anything else; they are binding. Ground every decision in real files on `{{inputs.integration_branch}}` (see *Code is read on the integration branch* below). Use Context7 for library documentation and the project's skills, if any are attached.
+      - **The project repository**, checked out at `/workspace/repo/<repo>`. Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist — before anything else; they are binding. Ground every decision in real files on `{{inputs.integration_branch}}` (see *Code is read on the integration branch* below). Use Context7 for library documentation and the project's skills, if any are attached.
 
       **Gated stories.** A requirement that cites a question still open in the spec (an open question recorded in the spec, or an `unknown` on the story's entry in the ticket tree) is not buildable — do not design or build past the gate: `blocked` comment naming the question and who answers it ({{inputs.product_owner}}), escalation, **Human-gated**. A card whose description is a stub — a title and nothing a developer could build from, with no tracker key and no story id — is handled the same way: say what the spec must contain before the card can enter the pipeline.
 
@@ -1629,7 +1629,7 @@ workflows:
 
       Ignore archived cards: drop any board row with `archived: true` before acting on it, and if the card this run was started for is archived, do nothing and end with a one-line report. Duplicate checks are the exception: look with `include_archived: true` — archiving is a person's "not doing this", so an archived card for the same work means create nothing; name it in the report.
 
-      Produce a concrete UI/UX spec for the attached card and attach it as a comment tagged `design`. Inputs: the card and all its comments (the `tech_design` comment with its `## Design source screens` section, any `design_feedback` or `design_approved` comment); the spec — the product spec at `SPEC_PATH` and the story's Refined Story file in the ticket tree in `PLANNING_DIR` when set, the tracker ticket when the card title carries a tracker key and a tracker tool is in the session (otherwise the card description), the repository's own docs, `decision` comments; the design source (`DESIGN_SOURCE`); and the existing design system — the component library and the current screens in the project repository at `/workspace/repo`, read on `{{inputs.integration_branch}}`. Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist — first; they are binding. Reuse existing components; do not design a new visual language. Playwright is attached for opening screens, Context7 for library documentation; use the project's skills, if any are attached. Agents never write to the tracker.
+      Produce a concrete UI/UX spec for the attached card and attach it as a comment tagged `design`. Inputs: the card and all its comments (the `tech_design` comment with its `## Design source screens` section, any `design_feedback` or `design_approved` comment); the spec — the product spec at `SPEC_PATH` and the story's Refined Story file in the ticket tree in `PLANNING_DIR` when set, the tracker ticket when the card title carries a tracker key and a tracker tool is in the session (otherwise the card description), the repository's own docs, `decision` comments; the design source (`DESIGN_SOURCE`); and the existing design system — the component library and the current screens in the project repository at `/workspace/repo/<repo>`, read on `{{inputs.integration_branch}}`. Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist — first; they are binding. Reuse existing components; do not design a new visual language. Playwright is attached for opening screens, Context7 for library documentation; use the project's skills, if any are attached. Agents never write to the tracker.
 
       Treat the tech design's screen list and its gaps as claims and check them on the design source yourself.
 
@@ -1891,7 +1891,7 @@ workflows:
 
       Implement the card. **The spec:** if the card title carries a tracker key (`PROJ-123`) and a tracker tool is available in the session, the tracker ticket — description, acceptance criteria, parent epic, links — is the spec; otherwise the card description is the spec. When `PLANNING_DIR` is set, the story in the ticket tree (its entry and Refined Story file, `tickets.py find <TREE> <ref>`) and, when `SPEC_PATH` is set, the spec sections it cites are read with it. Precedence when they disagree: the product spec and the ticket tree, then the tracker ticket with its epic and links, then the repository's own docs, then `decision` comments on the card and linked cards; a product decision by `{{inputs.product_owner}}` beats an engineering ruling. Agents never write to the tracker (no comments, no transitions). The card's `tech_design` comment and, for UI work, its `design` comment with any attached mockups are the contract.
 
-      Before the first change, read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the root of the project repository (checked out at `/workspace/repo`) — whichever exist — and every per-area rule file they point at. Those rules are binding. The project's skills, if any are attached, apply the same way; the Context7 MCP server answers the library questions the repository's docs do not.
+      Before the first change, read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the root of the project repository (checked out at `/workspace/repo/<repo>`) — whichever exist — and every per-area rule file they point at. Those rules are binding. The project's skills, if any are attached, apply the same way; the Context7 MCP server answers the library questions the repository's docs do not.
 
       The card could be brand new OR returned from CI check, Code Review or Verify — read its comments to understand which. Fully implement the card and write the tests the repository's testing conventions require. Lint with the repository's documented lint commands before every commit. Do not run the full test suite as evidence — CI is the gate, and its run is the evidence every later stage relies on; create the PR and the gate once the work is ready. Running the one test file you are writing while you work is fine; a run on your own machine is never cited as proof.
 
@@ -2092,7 +2092,7 @@ workflows:
       required: true
     - name: Mark the story `in-progress` in the ticket tree (`PLANNING_DIR` set, first pass only)
       instructions: |-
-        Only when `PLANNING_DIR` is set, the card is a story of the tree (title `E.S …`, tag `story-E.S`), and on the first pass only: on your branch, `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace mark <TREE> <E.S> in-progress`, where TREE is `/workspace/repo/<PLANNING_DIR>/initiative-<slug>`. It writes the story's plan file and nothing else; commit it with your first code change. Use the script only to mark: build as this workflow says, not with a BMad build skill (`bmad-build-auto` and the like are not part of this pipeline). Return pass (from CI check, Code Review or Verify): if the story already reads `in-review`, leave it — do not flip it to `in-progress` and back; a status-only commit is noise in the PR. A bug, a debt item or any card with no story → skip; never add a story to the tree. `PLANNING_DIR` unset → skip.
+        Only when `PLANNING_DIR` is set, the card is a story of the tree (title `E.S …`, tag `story-E.S`), and on the first pass only: on your branch, `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace mark <TREE> <E.S> in-progress`, where TREE is `/workspace/repo/<repo>/<PLANNING_DIR>/initiative-<slug>` (`<repo>`: the repository's folder, as the session context lists it). It writes the story's plan file and nothing else; commit it with your first code change. Use the script only to mark: build as this workflow says, not with a BMad build skill (`bmad-build-auto` and the like are not part of this pipeline). Return pass (from CI check, Code Review or Verify): if the story already reads `in-review`, leave it — do not flip it to `in-progress` and back; a status-only commit is noise in the PR. A bug, a debt item or any card with no story → skip; never add a story to the tree. `PLANNING_DIR` unset → skip.
       required: false
     - name: Implement in spec order
       instructions: |-
@@ -2386,7 +2386,7 @@ workflows:
 
       The spec: if the card title carries a tracker key (`PROJ-123`) and a tracker tool is available in the session, the tracker ticket — description, acceptance criteria, parent epic, links — is the spec; otherwise the card description is. You never write to the tracker (no comments, no transitions). Then the `tech_design`, `implementation` and `branch` comments — branch, PR, what changed, and the **`ops_needed:`** list in the `implementation` comment (hand-run steps and infrastructure the environment needs). Credentials arrive tagged `credentials` or as `UAT_*` config items; refer to them by name only and never invent a value.
 
-      The project repository is checked out at `/workspace/repo`. Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist — before changing anything; they are binding. No build machine is needed: a shell with `git` and `gh` for the project repository is enough.
+      The project repository is checked out at `/workspace/repo/<repo>`. Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist — before changing anything; they are binding. No build machine is needed: a shell with `git` and `gh` for the project repository is enough.
 
       ## 1. Read the PR's CI run before you merge anything
 
@@ -2583,7 +2583,7 @@ workflows:
 
       Open the deployed staging app (`STAGING_BASE_URL`), prove the card does what its spec promises, and say **ACCEPTED**, **REJECTED** or **BLOCKED**. No suite, no diff — CI proved the branch, Code Review read it. Use the Playwright MCP browser tools (or the browser tools attached to this stage) for every walk; the project's skills, if any are attached, say how the team likes them driven.
 
-      **The spec.** If the card title carries a tracker key (`PROJ-123`) and a tracker tool is available in the session, the tracker ticket — description, **acceptance criteria**, parent epic, links — is the spec. Otherwise the card description is the spec. You never write to the tracker (no comments, no transitions). Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root (`/workspace/repo`) — whichever exist — for anything the walk depends on; they are binding. The card's `## Edge cases` block is part of its contract: every bullet added up to Code Review is walked like an acceptance criterion.
+      **The spec.** If the card title carries a tracker key (`PROJ-123`) and a tracker tool is available in the session, the tracker ticket — description, **acceptance criteria**, parent epic, links — is the spec. Otherwise the card description is the spec. You never write to the tracker (no comments, no transitions). Read `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root (`/workspace/repo/<repo>`) — whichever exist — for anything the walk depends on; they are binding. The card's `## Edge cases` block is part of its contract: every bullet added up to Code Review is walked like an acceptance criterion.
 
       **Chat.** Verdicts go to the card's source thread only: when `INTAKE_CHANNEL` is set and the card came from a chat message (its description or a comment links the thread), post two or three lines there with `chat_post_message` as a **reply in that thread** — never a new top-level message. A card with no thread, or an unset `INTAKE_CHANNEL`, gets no chat verdict; the board comment is the record. Escalations — a card you move to Blocked or Human-gated — go to the escalation channel (`ESCALATION_CHANNEL`): card id, title, what is needed, who decides, and how the answer gets back (a message containing `triage` in the intake channel when `INTAKE_CHANNEL` is set, otherwise a human moves the card). When a channel is `unset`, escalate on the board only (comment + column) and do not report "message not sent" as a finding. Never @-mention the Flow bot yourself: a mention starts a workflow.
 
@@ -2672,7 +2672,7 @@ workflows:
 
       **Landing, by policy:**
       - `PR_MERGE_POLICY` = `agent` → land it through one merge:
-        1. **Planning status** (`PLANNING_DIR` set and the card is a story of the tree): fetch, then on the PR branch run `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace mark <TREE> <E.S> done` (TREE is `/workspace/repo/<PLANNING_DIR>/initiative-<slug>`) and commit the story's plan file alone. The epic needs no line of its own: the tree counts an epic done when every story in it is. Never touch another story's plan file; this is the only status write in this stage. `PLANNING_DIR` unset, or a card with no story → write nothing.
+        1. **Planning status** (`PLANNING_DIR` set and the card is a story of the tree): fetch, then on the PR branch run `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace mark <TREE> <E.S> done` (TREE is `/workspace/repo/<repo>/<PLANNING_DIR>/initiative-<slug>` (`<repo>`: the repository's folder, as the session context lists it)) and commit the story's plan file alone. The epic needs no line of its own: the tree counts an epic done when every story in it is. Never touch another story's plan file; this is the only status write in this stage. `PLANNING_DIR` unset, or a card with no story → write nothing.
         2. Re-read `CI_CHECK_NAME` for the head sha you are about to merge (a status commit moves it; red → `verify_findings` → **Implementation**, pending → wait).
         3. Merge the PR into `{{inputs.integration_branch}}` with the merge style the repository documents (`CLAUDE.md` / `CONTRIBUTING.md`; none documented → `gh pr merge --merge`); never rebase onto or force-push the integration branch. Delete the branch after it merges — the code is in `{{inputs.integration_branch}}`, nothing is lost. A conflict with `{{inputs.integration_branch}}` → do not resolve it here: `verify_findings` saying the card is accepted on staging but unlanded, card to **Implementation**. Under this policy Done means merged, so stacked branches never reach this stage.
       - `PR_MERGE_POLICY` = `human` → merge nothing and write nothing to the repository: leave the PR open and say in the `verify_report` and the thread that the PR waits for a person. A card in Done may then still have an unmerged PR; that is expected under this policy.
@@ -2819,7 +2819,7 @@ workflows:
 
       Every card in **Blocked** and **Human-gated** — skip any card whose `archived` flag is set, before counting anything. For each: description, tags, the full comment thread (`blocked`, `deploy`, `verify_*`, `implementation`, `credentials`, `decision`, `watchdog`, `unblock_validation`), gates (`board_list_gates`), its column history, and the sessions that blocked it (`session_list` / `session_log`) when the comments do not say why. If the card title carries a tracker key (`PROJ-123`) and a tracker tool is available in the session, read the ticket, its parent epic and its links too — read-only; you never write to the tracker. When `PLANNING_DIR` is set, the ticket tree there is read-only for you.
 
-      The project repository at `/workspace/repo`: `{{inputs.integration_branch}}`, `{{inputs.staging_branch}}`, and `gh run list --branch {{inputs.staging_branch}} --workflow "<STAGING_DEPLOY_WORKFLOW>"` for what staging (`STAGING_BASE_URL`) is actually running. Follow the repository rules in `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist; they are binding.
+      The project repository at `/workspace/repo/<repo>`: `{{inputs.integration_branch}}`, `{{inputs.staging_branch}}`, and `gh run list --branch {{inputs.staging_branch}} --workflow "<STAGING_DEPLOY_WORKFLOW>"` for what staging (`STAGING_BASE_URL`) is actually running. Follow the repository rules in `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repository root — whichever exist; they are binding.
 
       ## The test that sorts the two columns
 
@@ -3185,7 +3185,7 @@ workflows:
       2. **The merged PRs behind those commits**, with the cards they came from (`gh pr list --state merged --base {{inputs.integration_branch}}`, `gh pr view`).
       3. **The board** — where every non-archived card sits **now**: Done, Blocked, Human-gated, After Deploy (Human action), Needs Planning, or an automated column. The `tech_design`, `implementation`, `review_findings`, `deploy`, `ops_runbook`, `ops_done`, `verify_report`, `decision` and `assumption` comments carry the *how*, already written by the agents that did the work; a card that was sent back is visible as its current column plus its findings comments. Cards tagged `report` are earlier reports: leave them out of every list and every count.
       4. **The staging deploy history** — `gh run list --workflow <STAGING_DEPLOY_WORKFLOW> --branch {{inputs.staging_branch}}`: which sha is live, when it went out, whether the latest run is green; staging (`STAGING_BASE_URL`) answering at `HEALTH_PATH`. A missing run is never green.
-      5. **The ticket tree, when `PLANNING_DIR` is set** — `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace status <TREE>` (TREE is `/workspace/repo/<PLANNING_DIR>/initiative-<slug>`): every story with its epic and status (the denominator), and `tickets.py next <TREE>` for what the completed work has unblocked and what is waiting on what. When unset, the board alone is the plan: count by cards.
+      5. **The ticket tree, when `PLANNING_DIR` is set** — `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace status <TREE>` (TREE is `/workspace/repo/<repo>/<PLANNING_DIR>/initiative-<slug>` (`<repo>`: the repository's folder, as the session context lists it)): every story with its epic and status (the denominator), and `tickets.py next <TREE>` for what the completed work has unblocked and what is waiting on what. When unset, the board alone is the plan: count by cards.
       6. **The tracker, when a card title carries a tracker key and a tracker tool is available** — the ticket's status, epic and links, read only. Never write to the tracker.
       7. **The spec at `SPEC_PATH`, when set** (read on `{{inputs.integration_branch}}`) — the open questions recorded there that still gate work.
 
@@ -3485,7 +3485,7 @@ workflows:
 
       ## Task
 
-      Put the plan the pipeline runs on into `PLANNING_DIR` in the project repository (`/workspace/repo`):
+      Put the plan the pipeline runs on into `PLANNING_DIR` in the project repository (`/workspace/repo/<repo>`):
       one BMad Method ticket tree, `PLANNING_DIR/initiative-<slug>/`. The Planner releases its stories,
       Implementation and Verify mark their status, Scope Change adds to it. **Do not rewrite the product
       spec.** `tickets.py` below is `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace`; TREE is the
