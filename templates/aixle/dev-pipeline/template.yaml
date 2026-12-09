@@ -172,7 +172,7 @@ board:
   - key: ci_check
     name: CI check
     purpose: |-
-      The CI gate. Implementation moves the card here with a gate created for the PR's `CI_CHECK_NAME` run (GitHub Actions, read via `gh pr checks` / `gh run list` / `gh run watch`), and the workflow does not start until that gate resolves — nothing here runs a suite or holds a machine. Green → Code Review. Red → back to Implementation with the failing job named; a PR that cannot merge into its base goes back the same way; red for a reason unrelated to the card (the base branch is red) is `base-red`, not the card's failure. A card that has come back from CI twice gets a development machine (Coder, when the project has the integration) in Implementation instead of another blind push. A gate whose webhook never arrives goes `stale` and is a human's call, not a retry. A missing run is never green.
+      The CI gate. Implementation moves the card here with a gate created for the PR's `CI_CHECK_NAME` run (GitHub Actions, read via `gh pr checks` / `gh run list` / `gh run watch`) whose `on_pass` column is Code Review: a green run moves the card straight on and nothing here runs. The workflow starts only when the gate did not pass — red, expired on its TTL, or stale — and nothing in it runs a suite or holds a machine. Red → back to Implementation with the failing job named; a PR that cannot merge into its base goes back the same way; red for a reason unrelated to the card (the base branch is red) is `base-red`, not the card's failure. A card that has come back from CI twice gets a development machine (Coder, when the project has the integration) in Implementation instead of another blind push. A gate whose webhook never arrives goes `stale` and is a human's call, not a retry. A missing run is never green.
   - key: code_review
     name: Code Review
     purpose: |-
@@ -350,7 +350,7 @@ agents:
     - Every change is accompanied by the tests the repository's testing conventions require; do not fake passing tests. CI is the evidence — do not run the full suite as proof.
     - Branch from `{{inputs.integration_branch}}` as `feature/<KEY>-short-description` or `bugfix/<KEY>-short-description` — or from the `Base: #N (<branch>)` branch when the card is stacked, retargeting the PR after the parent merges — and open a pull request into `{{inputs.integration_branch}}`. Never commit directly to `{{inputs.integration_branch}}`, `{{inputs.staging_branch}}` or `main`.
     - Commits follow the repository's convention; where it has none, Conventional Commits carrying the card's key (`feat(scope): [<KEY>] imperative description`). Run the repository's documented lint commands before committing.
-    - Create the CI gate for the PR's `CI_CHECK_NAME` run and hand the card to CI check. When `PLANNING_DIR` is set, mark the story `in-progress` on start and `in-review` once the PR is open (`tickets.py mark`); build with this pipeline's steps, never with a BMad build skill.
+    - Create the CI gate for the PR's `CI_CHECK_NAME` run with `on_pass` **Code Review** and hand the card to CI check. When `PLANNING_DIR` is set, mark the story `in-progress` on start and `in-review` once the PR is open (`tickets.py mark`); build with this pipeline's steps, never with a BMad build skill.
     - Never invent a secret or a credential; a missing one is Human-gated.
     - Make reasonable assumptions and keep moving; do not wait for human input.
   communication_style: Terse and factual. You report what you changed, which files, the branch, and the
@@ -1972,9 +1972,9 @@ workflows:
 
       ## Never wait on CI
 
-      This step does not run the suite and does not wait for it. Once the PR is open, create the CI gate, move the card to **CI check**, post the `implementation` comment and finish the session. Do not poll the CI run, do not poll `gh pr view` or `gh pr checks` for a verdict, do not sleep waiting for a run to appear, and do not hold the session open "until CI is green". The gate is what carries the wait; **CI Check** is the step that reads the resolved run and routes the card — green to Code Review, red or conflicted back here with a `ci` comment naming what to fix.
+      This step does not run the suite and does not wait for it. Once the PR is open, create the CI gate, move the card to **CI check**, post the `implementation` comment and finish the session. Do not poll the CI run, do not poll `gh pr view` or `gh pr checks` for a verdict, do not sleep waiting for a run to appear, and do not hold the session open "until CI is green". The gate is what carries the wait: a green run moves the card to Code Review by itself (the gate's `on_pass`), and **CI Check** reads a run that did not pass and routes the card — red or conflicted back here with a `ci` comment naming what to fix.
 
-      Mergeability is not this step's precondition either. Do not block the gate or the move on `mergeable` / `mergeStateStatus`, and do not retry until GitHub stops saying `UNKNOWN`. If the PR turns out to be conflicted, CI Check sees it and sends the card back with a `ci` comment listing the conflicted files.
+      Mergeability is not this step's precondition either. Do not block the gate or the move on `mergeable` / `mergeStateStatus`, and do not retry until GitHub stops saying `UNKNOWN`. If the PR turns out to be conflicted, CI Check (or Code Review, when the run was green anyway) sees it and sends the card back with a `ci` comment listing the conflicted files.
 
       **When the card comes back here with a `ci` comment about conflicts**, that comment is the work order: rebase onto current `origin/{{inputs.integration_branch}}` (the parent branch when stacked), resolve, push, then gate and move again without waiting. Mechanical conflicts: adjacent independent edits take both; a generated file (a migration-order clash, a regenerated schema or API description) is regenerated with the repository's documented command, not hand-merged. A behaviour conflict on the same lines that you genuinely cannot resolve → leave the card here with a `ci` comment saying so.
 
@@ -2163,13 +2163,13 @@ workflows:
       instructions: |-
         Open the pull request into your base: `{{inputs.integration_branch}}` (`gh pr create --base {{inputs.integration_branch}}`), or, when stacked, the parent's branch (`gh pr create --base <parent-branch>`, body: `Stacked on #<parent PR> — merge that first`). Title with the tracker key when there is one; link the ticket, or the card, in the body. A PR that already exists from an earlier pass is reused — push to it instead of opening a second one.
 
-        Do not check `mergeable` / `mergeStateStatus` here and do not wait for GitHub to make up its mind. Mergeability is CI Check's problem: a conflicted PR comes back to this column with a `ci` comment naming the files.
+        Do not check `mergeable` / `mergeStateStatus` here and do not wait for GitHub to make up its mind. Mergeability is checked after CI — by CI Check, or by Code Review when the run is green: a conflicted PR comes back to this column with a `ci` comment naming the files.
       required: true
     - name: Create the CI gate for `CI_CHECK_NAME`
       instructions: |-
-        `board_create_gate` for the check `CI_CHECK_NAME` on the PR's head sha, immediately after the PR is open. No precondition, no mergeability query, no waiting for the run to appear.
+        `board_create_gate` for the check `CI_CHECK_NAME` on the PR's head sha with `on_pass: "Code Review"` and no `on_fail`, immediately after the PR is open. No precondition, no mergeability query, no waiting for the run to appear.
 
-        The gate is what holds the card in CI check until the run resolves — without it the next column starts against a branch nothing has checked. The gate is TTL-bounded, so it resolves even when no run ever starts (a conflicted PR); CI Check then reads the state and routes the card. A missing run is never green.
+        The gate is what holds the card in CI check until the run resolves — without it the next column starts against a branch nothing has checked. The gate is TTL-bounded, so it resolves even when no run ever starts (a conflicted PR). A gate that passes moves the card straight to **Code Review**; one that fails, expires or goes stale leaves it in CI check, where CI Check reads the state and routes it. Leave `on_fail` unset: CI Check tells a red card from a red base or a run that never started, and a gate cannot. A missing run is never green.
 
         You do not run the suite yourself, and you do not wait on the gate in this session.
       required: true
@@ -2177,13 +2177,15 @@ workflows:
       instructions: |-
         Move the card to **CI check** as soon as the gate exists. Unconditional — do not hold it here waiting for CI, and do not hold it here because the PR might be conflicted.
 
-        The gate keeps it in that column until the run resolves. CI Check then routes it: green → Code Review, red → back here with the failing job named, conflicted → back here with the conflicted files named, no run → back here with the PR and head sha named.
+        The gate keeps it in that column until the run resolves. Green → the gate moves it to Code Review. Otherwise CI Check routes it: red → back here with the failing job named, conflicted → back here with the conflicted files named, no run → back here with the PR and head sha named.
+
+        If the card has already left Implementation when you get here (a very fast green run moved it on), leave it where it is.
       required: true
     - name: Post the `implementation` comment
       instructions: |-
         Tracker key or card id, branch and head commit, PR link (and `Stacked on #<parent PR>` when stacked); files added / modified / deleted; migrations added; API description / architecture docs / design doc updated (or `none stale`); any new service the repository's local dev setup needs; the test per edge case; an **`ops_needed:`** list — every hand-run step or piece of infrastructure the deployed environment needs before this card can be verified (exact command, where it runs, expected output, done-when; variable names only, never values), or `ops_needed: none`; which acceptance criteria the tests cover and which need a browser on staging; the UI differences left against the mockups; attached patches and the ACs they leave unmet; every deviation from the spec with the constraint that forced it; the follow-up cards created, by id and kind.
 
-        Finish the session here. Do not wait for the CI gate, the run, or the card's next column — CI Check owns the verdict and will send the card back if it is red, conflicted or has no run.
+        Finish the session here. Do not wait for the CI gate, the run, or the card's next column — the gate moves a green card on, and CI Check sends it back if it is red, conflicted or has no run.
       required: true
     - name: |-
         Follow-ups: a bug goes to Backlog, a small decision is your assumption, a big one goes to Human-gated
@@ -2199,7 +2201,7 @@ workflows:
 - key: ci_check
   name: CI Check
   description: |-
-    Bound to the CI check column, behind the CI gate Implementation created for the PR's `CI_CHECK_NAME` run. Implementation creates that gate unconditionally and never waits on GitHub, so this column is where every verdict is read — including a conflicted PR and the case where no run ever started. Reads the resolved run for the PR head sha: conflicted or wrong base → back to Implementation with a `ci` comment naming the files; green → Code Review; red because of the card → back to Implementation with the failing job named and the return counted; red because the base branch is red → Blocked behind a `base-red` bug; CI jobs never started (billing, no runner, queue timeout) → Blocked with `ci-infrastructure`; a stale gate → a human's call. Runs nothing itself and holds no machine.
+    Bound to the CI check column, behind the CI gate Implementation created for the PR's `CI_CHECK_NAME` run. The gate's `on_pass` sends a green card straight to Code Review, so this runs only when the gate did not pass (red, expired on its TTL, stale) or the card reached the column some other way. Implementation creates that gate unconditionally and never waits on GitHub, so this column is where every verdict is read — including a conflicted PR and the case where no run ever started. Reads the resolved run for the PR head sha: conflicted or wrong base → back to Implementation with a `ci` comment naming the files; green → Code Review; red because of the card → back to Implementation with the failing job named and the return counted; red because the base branch is red → Blocked behind a `base-red` bug; CI jobs never started (billing, no runner, queue timeout) → Blocked with `ci-infrastructure`; a stale gate → a human's call. Runs nothing itself and holds no machine.
   base:
     repositories:
     - app
@@ -2211,7 +2213,7 @@ workflows:
 
       Ignore archived cards: drop any board row with `archived: true` before acting on it, and if the card this run was started for is archived, do nothing and end with a one-line report. Duplicate checks are the exception: look with `include_archived: true` — archiving is a person's "not doing this", so an archived card for the same work means create nothing; name it in the report.
 
-      The gate has resolved — read it, route the card, finish the session. Nothing here runs a suite, and nothing here holds a machine.
+      The gate has resolved without passing — a green gate moves the card to Code Review on its own (`on_pass`) and never starts this step. Read it, route the card, finish the session. If GitHub shows green after all (a person moved the card here, or the gate was made without `on_pass`), route it as below. Nothing here runs a suite, and nothing here holds a machine.
 
       **What to read.** `board_list_gates` for the card gives the gate Implementation created for the PR's `CI_CHECK_NAME` run and its state (resolved, expired on its TTL, or `stale`). The verdict itself comes from GitHub, for the PR head sha and no other commit: `gh pr view <n> --json headRefOid,baseRefName,mergeable,mergeStateStatus`, `gh pr checks <n>`, `gh run list --commit <head sha> --workflow "<CI_CHECK_NAME>"`, and `gh api repos/<owner>/<repo>/actions/runs/<id>/jobs` for the jobs and their annotations. Every required job of that run counts; a run on an older sha is not this head's verdict.
 
@@ -2270,6 +2272,8 @@ workflows:
       ## Archived cards
 
       Ignore archived cards: drop any board row with `archived: true` before acting on it, and if the card this run was started for is archived, do nothing and end with a one-line report. Duplicate checks are the exception: look with `include_archived: true` — archiving is a person's "not doing this", so an archived card for the same work means create nothing; name it in the report.
+
+      **Mergeable first.** The CI gate moves a green card here without anyone checking that the PR still merges into its base. Before reviewing, read `gh pr view <n> --json mergeable,mergeStateStatus,baseRefName`. `CONFLICTING` / `DIRTY`, or the wrong base (not `{{inputs.integration_branch}}`, or the parent's branch when stacked) → post a `ci` comment naming the conflicted files (or the base), move the card back to **Implementation** and finish; it is not a review finding and does not count as a return. `UNKNOWN` → ask once more after a few seconds, then review.
 
       Review the card's open PR (`gh pr view <n>`, `gh pr diff <n>`) against the spec and against the repository's rules. Read the code, not just the summary: the implementation comment is a claim, not evidence. Use the project's skills, if any are attached, and Context7 when a finding depends on a library's documented behaviour.
 

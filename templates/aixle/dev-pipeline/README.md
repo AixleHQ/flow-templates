@@ -30,8 +30,8 @@ template.
 | Tech Design | card enters Tech Design | Writes the implementation-ready spec (`tech_design` comment), sizes the card small, medium or large by its UI change, and routes medium and large ones to Design, small ones to Implementation. |
 | Design | card enters Design | Writes the UI/UX spec from the design source; draws what is missing and publishes it as a Flow page; only cards at or above the review scope (large ones by default) wait for a person's approval, on the page itself when you choose page reviews. |
 | Implementation | card enters Implementation | Branches from the integration branch, implements with tests, opens the PR, creates the CI gate. |
-| CI Check | card enters CI check | Reads the gate. Green → Code Review; red → back with the failing job; base red or CI down → Blocked, never blamed on the card. |
-| Code Review | card enters Code Review | Adversarial static review: every acceptance criterion maps to a test; blocking findings go back. |
+| CI Check | the card's CI gate did not pass | A green gate moves the card to Code Review by itself; this reads the rest: red → back with the failing job; base red or CI down → Blocked, never blamed on the card. |
+| Code Review | card enters Code Review | Checks the PR still merges into its base, then an adversarial static review: every acceptance criterion maps to a test; blocking findings go back. |
 | Merge and deploy to staging | card enters that column | Merges the branch into the staging branch, watches the deploy, proves the app answers, checks the spec for drift, hands over an `ops_runbook` when a person must act. |
 | Verify | card enters Verify | Walks every acceptance criterion and edge case in a headless browser against staging, compares screens with the design source, then merges the PR (or leaves it for a person) and closes the card. |
 | Blocked Sweep → After Deploy | manual (workflow run) | Classifies everything in Blocked and Human-gated and applies the moves you approve. |
