@@ -27,8 +27,8 @@ template.
 |---|---|---|
 | Planner | schedule, every 2 h | Builds the dependency map from the board (and the BMad ticket tree when you keep one), releases the next independent batch under the WIP cap, assigns round-robin, triages Blocked, re-triggers stuck cards, reports drift. |
 | Scope Change | card enters Needs Planning | Slices an ask into buildable cards, triages a bug report, or amends the spec through a pull request; escalates product decisions. |
-| Tech Design | card enters Tech Design | Writes the implementation-ready spec (`tech_design` comment) and routes to Design or Implementation. |
-| Design | card enters Design | Writes the UI/UX spec from the design source; draws what is missing and publishes it as a Flow page; big new screens wait for a person's approval, on the page itself when you choose page reviews. |
+| Tech Design | card enters Tech Design | Writes the implementation-ready spec (`tech_design` comment), sizes the card small, medium or large by its UI change, and routes medium and large ones to Design, small ones to Implementation. |
+| Design | card enters Design | Writes the UI/UX spec from the design source; draws what is missing and publishes it as a Flow page; only cards at or above the review scope (large ones by default) wait for a person's approval, on the page itself when you choose page reviews. |
 | Implementation | card enters Implementation | Branches from the integration branch, implements with tests, opens the PR, creates the CI gate. |
 | CI Check | card enters CI check | Reads the gate. Green → Code Review; red → back with the failing job; base red or CI down → Blocked, never blamed on the card. |
 | Code Review | card enters Code Review | Adversarial static review: every acceptance criterion maps to a test; blocking findings go back. |
@@ -72,6 +72,7 @@ template.
 | Product owner, delivery lead | generic | who agents name for decisions and escalations |
 | Product spec path, planning directory, design source | unset | optional: spec file, BMad ticket tree, UI contract |
 | Flow pages | `publish` | `publish`: drawn screens and progress reports become Flow pages; `review`: design reviews happen on the page; `off` |
+| Design reviews by people | `large` | which card sizes wait for a person to approve drawn screens: `large` only, `medium` and up, or `none`; what agents decide alone is listed in the progress report |
 | Escalation channel, intake channel | unset | optional: Slack or Teams channel ids; escalations go to the first, intake, reports and the unblock digest to the second |
 | UAT logins | unset | the test users Verify signs in as |
 

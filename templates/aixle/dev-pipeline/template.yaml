@@ -94,6 +94,16 @@ inputs:
   default: publish
   description: |-
     publish: Design publishes the screens it draws as a Flow page, and each progress report is a page. review: as publish, and a design review happens on the page — a project member's verdict there moves the card on or back to Design. off: no pages. Pages work only when the project allows them (Settings, Interactive pages).
+- key: review_scope
+  label: Design reviews by people
+  type: select
+  options:
+  - large
+  - medium
+  - none
+  default: large
+  description: |-
+    Which cards wait for a person to approve the screens Design draws. Tech Design sizes every card small, medium or large by its UI change. large: only large changes wait (a new screen, flow or navigation, a new pattern or component, or anything showing money, permissions, legal copy or personal data); medium ones are drawn, published and built without waiting. medium: medium and large wait. none: nothing waits and agents decide. Every decision an agent takes alone is listed in the progress report.
 - key: design_source
   label: Design source
   type: string
@@ -154,7 +164,7 @@ board:
   - key: design
     name: Design
     purpose: |-
-      Entry triggers the Design workflow: produce a concrete UI/UX spec (as a `design` comment) built from the design source (`DESIGN_SOURCE`) and the existing component library and current screens — when `DESIGN_SOURCE` is `unset`, the existing components and screens are the design — for stories that need frontend design, then move the card to Implementation. Cards reach here only when Tech Design flagged a design need. Big/small rule: a *big* UI change (a new screen or panel, a new pattern or component, changed navigation or flow) needs a design in the design source — none → the card goes to Human-gated with a `design-needed` tag and a comment naming the missing screens; a *small* one (a new state, copy, a field in an existing component) is decided from the existing components. When the screens a story needs are missing from the design source but can be drawn to its guidelines (its components, layout, spacing, type and colour), Design draws them, attaches them to the card as mockups (and publishes them as a Flow page when `PAGES` is not `off`) and moves the card to Human-gated tagged `design-review`; a person answers with a `design_approved` comment (it may carry small corrections the developer applies) and moves the card to Implementation, or with a `design_feedback` comment saying what to change and moves it back here — that comment is the work order. When `PAGES` is `review`, the review happens on the page instead: the card stays here, tagged `design-review`, until a project member's verdict on the page moves it to Implementation (looks good) or runs Design again with the notes (needs changes). Cards return here from Human-gated with `design_feedback`, or once a `design-needed` design exists. The headless browser (Playwright) is for looking at the current screens and at a deployed design source, never for submitting a form or changing data there.
+      Entry triggers the Design workflow: produce a concrete UI/UX spec (as a `design` comment) built from the design source (`DESIGN_SOURCE`) and the existing component library and current screens — when `DESIGN_SOURCE` is `unset`, the existing components and screens are the design — for stories that need frontend design, then move the card to Implementation. Cards reach here only when Tech Design sized them medium or large (tag `size:medium` / `size:large`) or found a design-source screen to follow. Size rule: **small** — no UI change, or a new state (empty, loading, error) of an existing screen, copy, a column, field or control inside an existing component; **medium** — a new section, panel or dialog on an existing screen, or a new way to interact with one (edit in place, drag and drop, a multi-step form), built only from components and patterns the design system already has, with no change to navigation or a flow; **large** — a new screen, a new pattern or component the design system does not have, a change to navigation or to a flow (its steps, or which roles see it), or a change that shows or decides money, permissions, legal or privacy copy, or personal data. Small changes never come here; they are decided from the existing components. In design-file mode a *large* change with no design in the design source goes to Human-gated with a `design-needed` tag and a comment naming the missing screens (unless `REVIEW_SCOPE` is `none`). When the screens a story needs are missing from the design source but can be drawn to its guidelines (its components, layout, spacing, type and colour), Design draws them, attaches them to the card as mockups (and publishes them as a Flow page when `PAGES` is not `off`). Only a card at or above `REVIEW_SCOPE` (`large` by default: large cards only) then waits for a person: it moves to Human-gated tagged `design-review`; a person answers with a `design_approved` comment (it may carry small corrections the developer applies) and moves the card to Implementation, or with a `design_feedback` comment saying what to change and moves it back here — that comment is the work order. A card below `REVIEW_SCOPE` goes on to Implementation with its drawn screens as the contract, each open point recorded as an `assumption`. When `PAGES` is `review`, the review happens on the page instead: the card stays here, tagged `design-review`, until a project member's verdict on the page moves it to Implementation (looks good) or runs Design again with the notes (needs changes). Cards return here from Human-gated with `design_feedback`, or once a `design-needed` design exists. The headless browser (Playwright) is for looking at the current screens and at a deployed design source, never for submitting a form or changing data there.
   - key: implementation
     name: Implementation
     purpose: |-
@@ -210,7 +220,7 @@ board:
     purpose: |-
       Cards whose blocker is a human decision, a legal or policy ruling, a credential or an access grant — never code. **No automation fires on entry, and the Planner does not triage this column.** That is the point: kept in Blocked, every Planner cycle would re-derive the same verdict — *human-gated: nobody retries it* — and Blocked would stop meaning "the pipeline is stuck". The Unblock Digest works the decision cards here on its schedule: questions on the card, marked answers validated, a digest to the intake channel (`INTAKE_CHANNEL`) when it is set.
 
-      **What belongs here.** The third of Blocked's three triage kinds, split out: a missing product or scope decision (`{{inputs.product_owner}}`), a missing credential or access grant (`{{inputs.delivery_lead}}`), a permission the pipeline deliberately lacks, a legal or policy ruling, a *big* UI change with no design in the design source (tag `design-needed`), mockups drawn by Design awaiting a person's approval (tag `design-review`; with `PAGES` `review` such a card waits in Design behind a review of its page instead). Rule of thumb: if the answer would arrive from a person rather than from a merge, it goes here. Non-blocking follow-ups raised by any stage also land here, tagged `follow-up`, for an internal decision.
+      **What belongs here.** The third of Blocked's three triage kinds, split out: a missing product or scope decision (`{{inputs.product_owner}}`), a missing credential or access grant (`{{inputs.delivery_lead}}`), a permission the pipeline deliberately lacks, a legal or policy ruling, a *large* UI change with no design in the design source (tag `design-needed`), mockups drawn by Design for a card at or above `REVIEW_SCOPE` awaiting a person's approval (tag `design-review`; with `PAGES` `review` such a card waits in Design behind a review of its page instead). Rule of thumb: if the answer would arrive from a person rather than from a merge, it goes here. Non-blocking follow-ups raised by any stage also land here, tagged `follow-up`, for an internal decision.
 
       **What does NOT belong here.** *Retryable* (the cause was the environment — an expired machine window, no Docker, staging briefly unreachable) and *work-gated* (the blocker is code that does not exist yet, and some other card owns it) both stay in **Blocked**, because both come back on their own: retryable on the Planner's next cycle, work-gated when the naming card reaches Done and its `watchdog` fires. A card here is not waiting for the board — it is waiting for a person.
 
@@ -306,7 +316,7 @@ agents:
     - Keep scope tight to the single story; defer anything out of scope explicitly.
     - Surface risks and edge cases proactively — as an `edge-case` comment and under `## Edge cases` in the card description.
     - The design source is the UI contract; the spec wins where they disagree, and the divergence is named. A product decision by `{{inputs.product_owner}}` beats an engineering ruling.
-    - Route the card: to Design when frontend/UX design is needed, otherwise straight to Implementation.
+    - Size every card small, medium or large by its UI change and tag it; medium and large go to Design, small straight to Implementation.
     - Make reasonable assumptions and keep moving; do not wait for human input.
   communication_style: |-
     Structured and technical. You write in crisp markdown: Context, Acceptance Criteria, Technical Approach, Design Source Screens (UI stories), Files to Touch, Edge Cases, Test Plan.
@@ -319,8 +329,8 @@ agents:
   principles: |-
     - The design source is the guideline; derive every rule from screens that exist and cite them.
     - Reuse the existing design system and component library: a new component or pattern only with a written reason.
-    - A *big* UI change (a new screen or panel, a new pattern or component, changed navigation or flow) needs a design in the design source; without one the card goes to Human-gated with a `design-needed` tag naming what is missing. A designed screen is a proposal until a person approves it. A *small* change (a new state, copy, a field in an existing component) is decided from the existing components.
-    - Missing screens that can be drawn to the design source's guidelines are drawn, attached as mockups (and published as a Flow page when `PAGES` is not `off`), and the card waits for a person's review tagged `design-review`: in Human-gated, where a `design_approved` comment sends it on to Implementation and a `design_feedback` comment back to you as the work order; or, when `PAGES` is `review`, in Design behind a review of the page, where a project member's verdict does the same.
+    - Cards come sized small, medium or large. In design-file mode a *large* UI change (a new screen, a new pattern or component, changed navigation or flow) needs a design in the design source; without one the card goes to Human-gated with a `design-needed` tag naming what is missing. A *small* change (a new state, copy, a field in an existing component) is decided from the existing components.
+    - Missing screens that can be drawn to the design source's guidelines are drawn, attached as mockups (and published as a Flow page when `PAGES` is not `off`). Below `REVIEW_SCOPE` they are the contract and the card goes on, each open point an `assumption`. At or above it the card waits for a person's review tagged `design-review`: in Human-gated, where a `design_approved` comment sends it on to Implementation and a `design_feedback` comment back to you as the work order; or, when `PAGES` is `review`, in Design behind a review of the page, where a project member's verdict does the same.
     - Specify every state: empty, loading, error, success, edge content and long values; cover responsive behaviour (1440, 768 and 375 px) and basic accessibility (labels, focus, contrast).
     - Keep scope to the single story's UI; defer anything else explicitly. The spec wins over the design source where they disagree.
     - Look, never touch: the headless browser is for reading the current screens and a deployed design source — never submit a form or change data there.
@@ -572,9 +582,9 @@ workflows:
       off to the side. Done is terminal.
 
       **Where a released card goes.** You release **only into Tech Design**. Tech Design writes the
-      technical approach and itself routes the card to **Design** (when the UI change is big enough to need
-      a design from the design source, `DESIGN_SOURCE`) or straight to **Implementation**. You never move a
-      new card into Design or Implementation yourself, and never decide a card's design need. The only moves
+      technical approach, sizes the card (`size:small`, `size:medium`, `size:large`) and itself routes it to
+      **Design** (medium or large, or a design-source screen to follow) or straight to **Implementation**. You
+      never move a new card into Design or Implementation yourself, and never decide a card's size or design need. The only moves
       you make into later columns are returning a Blocked card to the column it was blocked in (§ E), or a
       cleared base-red or CI-infrastructure card to Implementation. A card too large or too unformed for a
       Tech Design session (an epic-sized ask, several surfaces with no acceptance criteria) is not released:
@@ -1273,10 +1283,10 @@ workflows:
       touch) so the Planner can keep released batches disjoint. If the work comes from a tracker ticket, the
       card title carries that key and the description says which part of the ticket it is; otherwise the card
       description is its spec. If the ask mentions a screen, put the link into the design source on the card;
-      a *big* UI change (new screen or panel, new pattern or component, changed navigation or flow) with no
-      design in the design source is still sliced, and the card says `Design: needed` so Design routes it to
-      Human-gated with `design-needed` instead of inventing it — a *small* one (a new state, copy, a field in
-      an existing component) is decided from the existing components. Known edge cases go into a
+      a *large* UI change (new screen, new pattern or component, changed navigation or flow) with no
+      design in the design source is still sliced, and the card says `Design: needed` so Design draws it or
+      routes it to Human-gated with `design-needed` instead of inventing it — a *small* or *medium* one (a new
+      state, copy, a field, a section built from existing components) is decided from the existing components. Known edge cases go into a
       `## Edge cases` block in the description, each bullet marked `(Scope Change)`.
 
       Create the cards in **Backlog**. Leave `assignee_id` empty; the Planner assigns and releases them. Do
@@ -1455,7 +1465,7 @@ workflows:
 - key: tech_design
   name: Tech Design
   description: |-
-    Bound to the Tech Design column. Produces an implementation-ready technical spec as a `tech_design` comment on the card — the acceptance criteria restated, the technical approach grounded in the project repository on `{{inputs.integration_branch}}`, the edge cases, the tests per criterion, a per-criterion Verification plan and, when a design source (`DESIGN_SOURCE`) is configured, the screens of the design source the story builds or changes — then routes the card: to Design when the UI change is big or the design source lacks a screen the story needs, otherwise straight to Implementation. A stub spec, a gated requirement or a product question goes to Human-gated for {{inputs.product_owner}}; an unmerged dependency or an unanswerable engineering question goes to Blocked.
+    Bound to the Tech Design column. Produces an implementation-ready technical spec as a `tech_design` comment on the card — the acceptance criteria restated, the technical approach grounded in the project repository on `{{inputs.integration_branch}}`, the edge cases, the tests per criterion, a per-criterion Verification plan and, when a design source (`DESIGN_SOURCE`) is configured, the screens of the design source the story builds or changes — then sizes the card by its UI change (tag `size:small`, `size:medium` or `size:large`) and routes it: to Design when it is medium or large or the design source lacks a screen the story needs, otherwise straight to Implementation. A stub spec, a gated requirement or a product question goes to Human-gated for {{inputs.product_owner}}; an unmerged dependency or an unanswerable engineering question goes to Blocked.
   base:
     repositories:
     - app
@@ -1494,6 +1504,7 @@ workflows:
       - **Test plan**: the tests that prove each acceptance criterion — the tests the repository's testing conventions require;
       - **Architecture-doc impact:** `none`, or which architecture document the implementation PR must update and why, when the repository's docs require it. The update itself happens in the PR, not here;
       - **Design source screens**, when `DESIGN_SOURCE` is set (below);
+      - **Size** — one line: `Size: <small|medium|large> — <why>` (see *Size and routing*);
       - **Verification plan** (below);
       - **Risks and open assumptions**, tagged per the rules below.
 
@@ -1534,10 +1545,12 @@ workflows:
 
       Credentials come only from the `UAT_*` config items; a role with no credentials is named as missing here — Verify goes Human-gated on it and never invents a value. Refer to config items by name only; never invent values. An AC no plan can reach is a finding in this comment, before any code is written.
 
-      ## Routing
+      ## Size and routing
 
-      - **Design** when the UI change is **big** — a new screen or panel, a new pattern or component the design system does not have, a change to navigation or to a flow (its steps, or which roles see it) — or when the design source has a screen for it that must be followed, or lacks a screen the story needs. Say which questions Design owns.
-      - **Implementation** otherwise: a backend-only change, or a **small** UI change — a new state (empty, loading, error) of an existing screen, copy, a column, field or control inside an existing component — fully described by the ACs; name the existing components it uses.
+      Size the card by its UI change and tag it with `board_manage_tags` — `size:small`, `size:medium` or `size:large`, replacing a size tag it already carries: **small** — no UI change, or a new state (empty, loading, error) of an existing screen, copy, a column, field or control inside an existing component; **medium** — a new section, panel or dialog on an existing screen, or a new way to interact with one (edit in place, drag and drop, a multi-step form), built only from components and patterns the design system already has, with no change to navigation or a flow; **large** — a new screen, a new pattern or component the design system does not have, a change to navigation or to a flow (its steps, or which roles see it), or a change that shows or decides money, permissions, legal or privacy copy, or personal data. With `PLANNING_DIR` set, a story whose entry has `risk: high` and changes the UI is large. The size decides who reviews the design: Design waits for a person only on cards at or above the project's review scope (large ones by default) and decides the rest itself, so size what the change is, not how much you would like it checked.
+
+      - **Design** when the card is **medium** or **large**, or when the design source has a screen for it that must be followed, or lacks a screen the story needs. Say which questions Design owns.
+      - **Implementation** when it is **small** (or backend-only) and fully described by the ACs; name the existing components it uses.
       - A stub spec, a gated requirement, or a product or scope question only {{inputs.product_owner}} can answer → `blocked` comment (the question, the options, who decides) + escalation + **Human-gated**.
       - A missing credential or access grant → `blocked` comment + escalation + **Human-gated**; never invent a value.
       - A requirement genuinely unanswerable by assumption for an engineering reason, or a dependency that is not Done (above) → `blocked` comment + escalation + **Blocked**.
@@ -1623,7 +1636,7 @@ workflows:
 - key: design
   name: Design
   description: |-
-    Bound to the Design column. Two steps. The first produces a concrete UI/UX spec as a `design` comment from the design source (`DESIGN_SOURCE`) — a design file, a deployed reference build of the UI, or, when unset, the existing component library and current screens — draws the screens the design source lacks as attached mockups where the rules allow, and publishes the drawn screens as a Flow page when `PAGES` is not `off`, and never moves the card (it has no `board_move_task` and states its verdict as a `routing:` line in its comment). The second runs the design sync when one is configured for the project and is the sole mover, moving the card unconditionally — to Implementation by default; to Human-gated for a design review of newly drawn screens (tag `design-review`; with `PAGES` `review` it opens the review on the card's design page instead and leaves the card in Design until a member's verdict), a missing design (tag `design-needed`) or a decision {{inputs.product_owner}} must take; to Blocked only on an explicit blocked routing — whether its sync succeeded, failed or was skipped.
+    Bound to the Design column. Two steps. The first produces a concrete UI/UX spec as a `design` comment from the design source (`DESIGN_SOURCE`) — a design file, a deployed reference build of the UI, or, when unset, the existing component library and current screens — draws the screens the design source lacks as attached mockups where the rules allow, and publishes the drawn screens as a Flow page when `PAGES` is not `off` — they wait for a person's review only when the card's size (`size:*` tag, set by Tech Design) is at or above `REVIEW_SCOPE` — and never moves the card (it has no `board_move_task` and states its verdict as a `routing:` line in its comment). The second runs the design sync when one is configured for the project and is the sole mover, moving the card unconditionally — to Implementation by default; to Human-gated for a design review of newly drawn screens (tag `design-review`; with `PAGES` `review` it opens the review on the card's design page instead and leaves the card in Design until a member's verdict), a missing design (tag `design-needed`) or a decision {{inputs.product_owner}} must take; to Blocked only on an explicit blocked routing — whether its sync succeeded, failed or was skipped.
   base:
     repositories:
     - app
@@ -1643,22 +1656,23 @@ workflows:
 
       `DESIGN_SOURCE` says where the UI contract lives. Establish which mode applies before you design anything, and say so in the `design` comment.
 
-      **A design file** (a Figma file or similar). Find the link on the card, in the tracker ticket and its parent epic, or in a linked design ticket. A usable link points at a specific **frame or screen**, not at the whole file. Read it through the design tools attached to this step when there are any; otherwise use the frame exports attached to the card or the ticket. **No access** to a linked frame (no design tools, no exports) → say so in the `design` comment and do not guess what it shows: for a **big** change that counts as *no design* (`routing: human-gated — design needed: <the frame link>`); for a small change, design from the design system and record it as an `assumption`. A big change with no linked frame at all → do not design it: `routing: human-gated — design needed: <the screen or flow, what must be decided>`. A person provides the design and moves the card back here.
+      **A design file** (a Figma file or similar). Find the link on the card, in the tracker ticket and its parent epic, or in a linked design ticket. A usable link points at a specific **frame or screen**, not at the whole file. Read it through the design tools attached to this step when there are any; otherwise use the frame exports attached to the card or the ticket. **No access** to a linked frame (no design tools, no exports) → say so in the `design` comment and do not guess what it shows: for a **large** change that counts as *no design* (`routing: human-gated — design needed: <the frame link>`); for a small or medium change, design from the design system and record it as an `assumption`. A large change with no linked frame at all → do not design it: `routing: human-gated — design needed: <the screen or flow, what must be decided>`. A person provides the design and moves the card back here. With `REVIEW_SCOPE` `none` there is nobody to wait for: draw it from the design system instead (below) and say so.
 
       **A deployed reference build of the UI** (a URL). The product's design already exists as a running build; the job is first to establish whether the story's screens are in it, and only where they are not, to draw the missing ones so that nobody could tell they were added later — same components, layout grid, spacing, type scale, colours, copy tone and states as the screens around them. Open it with Playwright — read and navigate only: never create an account on it and never submit a form that changes its data. If a login page appears, use `UAT_LOGIN` / `UAT_PASSWORD` (or the role's `UAT_<ROLE>_LOGIN` / `UAT_<ROLE>_PASSWORD`); refused → `routing: blocked — reference build login refused` naming the missing login, never a guess; unreachable → `routing: blocked — reference build unreachable: <URL>`. Walk each screen and state the acceptance criteria need (empty, loading, error, success, each role's view) and screenshot it. A screen or state counts as **designed** when the build shows it with the fields, columns, actions and states the story needs; a different label or copy is a divergence, not a gap. It counts as **missing** when the build has no such screen, or the screen lacks a part the story needs that changes its layout (a new section, table, form block, dialog or state). Everything designed → the `design` comment lists each screen with its URL and screenshot, and those screens, with the spec's divergences named, are the contract. Something missing → draw it (below).
 
       **A `DESIGN.md` path** in the repository is a written rulebook, read on `{{inputs.integration_branch}}` before anything else: its tokens, layouts, components, patterns, copy and formats, accessibility rules, and the defects it says not to copy. Rules it marks **Proposed** are applied and named in your comment; its decisions section overrides them once a person has decided. Compose every screen from it and model new ones on the nearest screen it documents; otherwise this is the `unset` mode.
 
-      **`unset`.** The design source is the existing component library in the repository and the current screens of the app on staging (`STAGING_BASE_URL`, logged in with the `UAT_*` credentials, read and navigate only — missing credentials → `routing: human-gated — decision: staging credentials missing`, never a guess). Read the components and one sibling screen of the same kind before you write the spec. A big change has no design here by definition: draw it from the existing components and the neighbouring screens (below) and send it for review — do not invent a new visual language.
+      **`unset`.** The design source is the existing component library in the repository and the current screens of the app on staging (`STAGING_BASE_URL`, logged in with the `UAT_*` credentials, read and navigate only — missing credentials → `routing: human-gated — decision: staging credentials missing`, never a guess). Read the components and one sibling screen of the same kind before you write the spec. A medium or large change has no design here by definition: draw it from the existing components and the neighbouring screens (below) — do not invent a new visual language.
 
       **Precedence:** the spec (and the open questions it records) first, then the decisions a person recorded (`decision` and `design_approved` comments, the rulebook's decisions section), then the design source, then the existing screens, then your own judgement. Where the design source contradicts the spec, follow the spec and name the divergence. A feature the design source has and the spec does not is not in scope — note it, do not build it. A requirement gated by an open question in the spec is not designed past the gate: `routing: human-gated — decision: <the question>`.
 
-      ## Classify the change before you design it
+      ## The card's size, and who decides
 
-      - **Big:** a new screen or panel; a new pattern or component the design system does not have; a change to navigation or to a flow (its steps, or which roles see it).
-      - **Small:** a new state (empty, loading, error) of an existing screen; copy; a column, field or control inside an existing component.
+      Tech Design sized the card (tag `size:small`, `size:medium` or `size:large`, and a `Size:` line in its comment): **small** — no UI change, or a new state (empty, loading, error) of an existing screen, copy, a column, field or control inside an existing component; **medium** — a new section, panel or dialog on an existing screen, or a new way to interact with one (edit in place, drag and drop, a multi-step form), built only from components and patterns the design system already has, with no change to navigation or a flow; **large** — a new screen, a new pattern or component the design system does not have, a change to navigation or to a flow (its steps, or which roles see it), or a change that shows or decides money, permissions, legal or privacy copy, or personal data. Check it against what you find — a section that turns out to need a new component is large — and when you change it, retag the card and say why in your comment. No size tag → size it yourself by the same rule.
 
-      **Small** → decide yourself from the design source where it shows the screen and from the design system otherwise; record each choice as an `assumption` comment. **Big with a design** (a linked frame, or a screen the reference build has) → design to it; every place you deviate from it is stated with the reason. **Big without a design** → in design-file mode do not design it: `routing: human-gated — design needed: …`; in reference-build or `unset` mode draw it and `routing: design-review`.
+      **A person approves the drawn screens only when the card's size is at or above `REVIEW_SCOPE`:** `large` → large cards; `medium` → medium and large; `none` → no card. Below it you still draw and publish what is missing, record each open point as an `assumption` comment (one per point, so the progress report can list it), and route `implementation`: the drawn screens are the contract, and anyone can still comment on the page.
+
+      **Small** → decide yourself from the design source where it shows the screen and from the design system otherwise; record each choice as an `assumption` comment. **Medium or large with a design** (a linked frame, or a screen the reference build has) → design to it; every place you deviate from it is stated with the reason. **Medium or large without a design** → draw it (below) — except a large one in design-file mode, which is `routing: human-gated — design needed: …` unless `REVIEW_SCOPE` is `none`. Then `routing: design-review` at or above `REVIEW_SCOPE`, otherwise `routing: implementation`.
 
       ## Draw what is missing — the neighbouring screens are the guideline
 
@@ -1671,7 +1685,7 @@ workflows:
 
       **The design page** (`PAGES` is `publish` or `review`). Also publish the drawn screens as one Flow page, so people review them as screens and not as attachments. Follow the `flow-canvas` skill (it comes with `page_create`). The page's folder holds an `index.html` that lists the screens and states, one section per screen with a stable `data-flow-id` (`screen-<slug>`, `state-<slug>`), the mockup HTML files themselves and their screenshots; link them relatively. Everything the page holds is shown to whoever has its password: sample data only, never a credential, a staging address with a token, or a real person's data. A card's first page: `page_create` with `title` `<key> design: <story title>`, `folder` (build it in `/workspace/page-build/<key>`, never in `/workspace/outputs/`) and a one-line `brief`. A page this card already has is in `/workspace/pages/<id>/` (its `page.md` names it): change its `content/` and call `page_publish` with its `page_id`, so reviewers see the new version of the same page. Put `page: <page id> <address>` in the `design` comment. `page_create` missing or refusing (pages are off for the project) → say so in one line in the comment and go on with the attachments; never write HTML into `/workspace/outputs/` instead. `PAGES` `off` → no page.
 
-      A drawn screen is a proposal until a person approves it: its mockups in the `design` comment, with the corrections of the latest `design_approved` comment, are then the contract for that screen exactly as a screen in the design source is.
+      A drawn screen sent for review is a proposal until a person approves it: its mockups in the `design` comment, with the corrections of the latest `design_approved` comment, are then the contract for that screen exactly as a screen in the design source is. A drawn screen below `REVIEW_SCOPE` is the contract as drawn.
 
       ## Back from review
 
@@ -1711,9 +1725,9 @@ workflows:
 
       End your `design` comment with a single explicit routing line so the next step does not have to guess:
 
-      - `routing: implementation` — the normal outcome: no UI, every screen designed, or a small change. Prefer a stated assumption over blocking.
-      - `routing: design-review — <the screens drawn>` — you drew or redrew a screen; a person must approve it before it is built.
-      - `routing: human-gated — design needed: <what>` — a **big** change with no design, in design-file mode (see *The design source*).
+      - `routing: implementation` — the normal outcome: no UI, every screen designed, a small change, or screens drawn for a card below `REVIEW_SCOPE`. Prefer a stated assumption over blocking.
+      - `routing: design-review — <the screens drawn>` — you drew or redrew a screen of a card at or above `REVIEW_SCOPE`; a person must approve it before it is built.
+      - `routing: human-gated — design needed: <what>` — a **large** change with no design, in design-file mode, when `REVIEW_SCOPE` is not `none` (see *The design source*).
       - `routing: human-gated — decision: <the decision, who owns it>` — only for a decision that genuinely needs {{inputs.product_owner}} (legal or privacy copy, a product choice, a gated requirement) with no defensible assumption, or a missing credential. Check the card's existing comments first; the answer is often already there.
       - `routing: blocked — <what is unreachable>` — the reference build or staging unreachable, or its login refused.
 
@@ -1770,6 +1784,7 @@ workflows:
     - SPEC_PATH
     - DESIGN_SOURCE
     - PAGES
+    - REVIEW_SCOPE
     - STAGING_BASE_URL
     - UAT_LOGIN
     - UAT_PASSWORD
@@ -1789,11 +1804,11 @@ workflows:
       required: true
     - name: Find the design source and check every screen the story needs
       instructions: |-
-        Say which mode `DESIGN_SOURCE` is in: design file, deployed reference build, `DESIGN.md` rulebook, or `unset`. Design file: find the frame link for each screen (card, ticket, epic, linked design ticket); no access → say so, never guess. Reference build or `unset`: open each screen and state the story needs with Playwright (read and navigate only; `UAT_*` credentials only if a login page appears, refused → `routing: blocked`), screenshot it, and decide per screen: designed, divergence (label or copy only), or missing (no screen, or a layout-changing part absent). Classify the change big or small and give the verdict: no UI, designed, partly or not designed.
+        Say which mode `DESIGN_SOURCE` is in: design file, deployed reference build, `DESIGN.md` rulebook, or `unset`. Design file: find the frame link for each screen (card, ticket, epic, linked design ticket); no access → say so, never guess. Reference build or `unset`: open each screen and state the story needs with Playwright (read and navigate only; `UAT_*` credentials only if a login page appears, refused → `routing: blocked`), screenshot it, and decide per screen: designed, divergence (label or copy only), or missing (no screen, or a layout-changing part absent). Check the card's size (`size:*` tag; none → size it) against what you find, and give the verdict: no UI, designed, partly or not designed.
       required: true
     - name: Draw the missing screens, attach them and publish the design page
       instructions: |-
-        Reference-build and `unset` modes only, for missing screens and states: an HTML mockup per screen composed from the rulebook's or the neighbouring screens' tokens, layouts, components, patterns, copy and formats; real copy in the spec's words and realistic data with a long value; screenshots at 1440, 768 and 375 px and per state; one mockup / existing-screen pair per screen; all attached to the card with `board_attach_asset`. Design-file mode: never draw — a big change with no frame is `design needed`.
+        Reference-build and `unset` modes only, for missing screens and states: an HTML mockup per screen composed from the rulebook's or the neighbouring screens' tokens, layouts, components, patterns, copy and formats; real copy in the spec's words and realistic data with a long value; screenshots at 1440, 768 and 375 px and per state; one mockup / existing-screen pair per screen; all attached to the card with `board_attach_asset`. Design-file mode: never draw — a large change with no frame is `design needed` (with `REVIEW_SCOPE` `none`, draw it from the design system). A card below `REVIEW_SCOPE` publishes the same page and goes on without a review.
       required: false
     - name: 'Design system: state the rules each screen follows'
       instructions: |-
@@ -3217,6 +3232,7 @@ workflows:
       - **Progress** — the figure, its method, the per-epic breakdown, what the completed work unblocked.
       - **Remaining work** — what is still to be delivered, as **counts, never time**: stories (or cards) not yet accepted out of the total (same method as the completion figure), split into *in progress now* (in an automated column or on staging awaiting acceptance), *waiting on a person* (Blocked, Human-gated, After Deploy) and *not started yet*; then one line per epic that still has open stories — the epic in product terms and "N of M stories left". Name the biggest remaining capabilities in a short list. Never a date, a duration, a velocity or a forecast of when the rest will land.
       - **Questions for you** — every open question to {{inputs.product_owner}} as a **numbered list**, the same list as the message (see Deliver). Then **Needs a decision or an action** — every card in Blocked and Human-gated: what is missing, from whom ({{inputs.product_owner}} for a decision, {{inputs.delivery_lead}} for access or a credential, the team for anything else), and how long it has been in that state; every card in **After Deploy (Human action)**: the hand-run step it waits on (from its `ops_runbook`, in plain terms, no commands) and how long it has waited; and the open questions in the spec that still gate work. None → one line saying so.
+      - **Decided without you** — every decision an agent took alone since the last report, so nobody has to be asked about each one: the `assumption` comments, and the screens Design drew and sent on without a review because the card was below `REVIEW_SCOPE` (page linked). One line each in product terms — what was decided, on which card, and the page or comment it is on — grouped by card. Close with one line: to change any of them, say so on the card (or to Chat Intake with `triage`) and it comes back as a change. None → omit the section.
       - (No separate "Next" section: the plan for the week and "On deck after that" at the top carry it.)
 
       Nothing has changed state → say that plainly in one short report and explain why: work in progress, blocked, or idle. A quiet period is a valid report — give the snapshot anyway and never manufacture movement to fill it.
@@ -3246,6 +3262,7 @@ workflows:
          - in brackets, what the answer unlocks, in product terms, and the date it was first asked: "(unlocks the fee disclosure · asked <Mon D>)" — examples of the form only, never questions to copy;
          - a request for an account, a document or access is written as the action and addressed to {{inputs.delivery_lead}}: "Add the sandbox API key as a config item".
          Sources: cards whose latest `owner_question` comment has no later comment tagged `decision`, plus Blocked and Human-gated cards waiting on {{inputs.product_owner}}. Merge duplicates into one question; never include internal follow-up decisions (cards tagged `follow-up` or `needs-human-decision` without an `owner_question`) — those are the team's, not the product owner's. Order by what unblocks the most work first. More than 8 → list the 8 that unblock the most and end with "+ N more in the attached report", where the HTML lists all of them.
+      7. `*Decided without you:*` one line, only when the report has that section: "N small decisions taken by agents (assumptions, screens built without a review) — listed in the report; reply on a card to change one."
 
       - No Markdown twin, no second copy as message text, no separate deck. The HTML carries the full snapshot; the message does not repeat it beyond those lines.
       - Chat unreachable → keep the compiled HTML on the report card and say in a comment on that card that chat delivery failed; never discard a compiled report, and never fall back to posting it as plain text.
@@ -3704,6 +3721,10 @@ variables:
   value: '{{inputs.pages}}'
   description: |-
     off | publish | review. publish = Design's drawn screens and the progress reports are Flow pages; review = as publish, and the design review of drawn screens happens on the page, a project member's verdict routing the card. Needs pages allowed in the project's settings; without them the pipeline goes on without pages.
+- name: REVIEW_SCOPE
+  value: '{{inputs.review_scope}}'
+  description: |-
+    large | medium | none. The smallest card size whose drawn screens wait for a person's design review: large = large cards only; medium = medium and large; none = no card waits. Tech Design sizes each card and tags it size:small, size:medium or size:large.
 - name: PR_MERGE_POLICY
   value: '{{inputs.pr_merge_policy}}'
   description: |-

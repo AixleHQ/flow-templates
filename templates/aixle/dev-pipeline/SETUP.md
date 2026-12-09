@@ -49,6 +49,7 @@ Each is `unset` until you change it; the workflows behave sensibly without them.
 | `ESCALATION_CHANNEL`, `INTAKE_CHANNEL` | you connect Slack or Teams. Agents escalate to the first; Chat Intake listens on the second for messages containing `triage`, and the progress report and the unblock digest land there — so answers to the digest come back through Chat Intake. |
 | `PR_MERGE_POLICY` | `human` if people, not Verify, merge accepted pull requests. With `PLANNING_DIR` set, whoever merges then also marks the story `done` in the ticket tree (`tickets.py mark <tree> <E.S> done`). |
 | `PAGES` | you want something other than `publish`. `review` moves the design review of drawn screens onto the page: a project member's **Looks good** there sends the card to Implementation, **Needs changes** runs Design again with the notes; a visitor's notes count, a visitor's verdict does not. `off` turns pages off. Pages also need **Allow pages in this project** under **Interactive pages** in the project's settings. |
+| `REVIEW_SCOPE` | you want people to approve more or fewer drawn screens than the default `large`. Tech Design sizes every card: **small** (a state, copy, a field in an existing component — never drawn), **medium** (a new section, panel or dialog, or a new way to interact such as editing in place, built from existing components), **large** (a new screen, flow or navigation, a new pattern or component, or anything showing money, permissions, legal copy or personal data). `large`: only large cards wait for a review; `medium`: medium and large; `none`: nothing waits. Screens below the scope are still drawn and published, and each decision an agent took alone is listed under **Decided without you** in the progress report. |
 
 The product owner and delivery lead names you entered at install are baked into
 the texts; change them by editing the step instructions.
@@ -103,3 +104,9 @@ Version 2 planned with `epics.md`, `story-dependency-graph.md` and
 files and the spec, carries each story's status over, deletes the old files in
 its pull request and lists every story whose id changed. Cards already on the
 board keep their titles; rename the ones the list names.
+
+Version 3 also sizes cards. In version 2 every screen Design drew waited for a
+person; now, with the default `REVIEW_SCOPE` `large`, only large cards wait and
+medium ones are built from the drawn screens. Set `REVIEW_SCOPE` to `medium` to
+keep reviewing those too. Cards already in Design or Human-gated with
+`design-review` finish their review as before.
