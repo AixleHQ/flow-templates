@@ -25,10 +25,10 @@ template.
 
 | Workflow | Fires on | What it does |
 |---|---|---|
-| Planner | schedule, every 2 h | Builds the dependency map from the board (and the planning artefacts when you keep them), releases the next independent batch under the WIP cap, assigns round-robin, triages Blocked, re-triggers stuck cards, reports drift. |
+| Planner | schedule, every 2 h | Builds the dependency map from the board (and the BMad ticket tree when you keep one), releases the next independent batch under the WIP cap, assigns round-robin, triages Blocked, re-triggers stuck cards, reports drift. |
 | Scope Change | card enters Needs Planning | Slices an ask into buildable cards, triages a bug report, or amends the spec through a pull request; escalates product decisions. |
 | Tech Design | card enters Tech Design | Writes the implementation-ready spec (`tech_design` comment) and routes to Design or Implementation. |
-| Design | card enters Design | Writes the UI/UX spec from the design source; draws what is missing; big new screens wait for a person's approval. |
+| Design | card enters Design | Writes the UI/UX spec from the design source; draws what is missing and publishes it as a Flow page; big new screens wait for a person's approval, on the page itself when you choose page reviews. |
 | Implementation | card enters Implementation | Branches from the integration branch, implements with tests, opens the PR, creates the CI gate. |
 | CI Check | card enters CI check | Reads the gate. Green → Code Review; red → back with the failing job; base red or CI down → Blocked, never blamed on the card. |
 | Code Review | card enters Code Review | Adversarial static review: every acceptance criterion maps to a test; blocking findings go back. |
@@ -37,9 +37,9 @@ template.
 | Blocked Sweep → After Deploy | manual (workflow run) | Classifies everything in Blocked and Human-gated and applies the moves you approve. |
 | Task Q&A | run button on a card in Backlog, Blocked, Human-gated or After Deploy | Answers a question about a card from the code and the spec, read-only. |
 | Chat Intake | chat message containing `triage` (a trigger you add once chat is connected) | Turns a message into the right board action: an answer, a comment, an unblock, a bug card, a planning item. |
-| Progress Report | schedule, twice a week | Evidence-based report for stakeholders: what shipped, how, what is blocked, what is left. |
+| Progress Report | schedule, twice a week | Evidence-based report for stakeholders, published as a Flow page: what shipped, how, what is blocked, what is left. |
 | Unblock Digest | schedule, weekdays | Works the Human-gated column: asks the open questions, validates answers, moves cards that are fully unblocked. |
-| Plan Bootstrap | manual, once | Derives epics, a story dependency graph and a sprint status file from your product spec. |
+| Plan Bootstrap | manual, once | Puts a BMad Method ticket tree into the planning directory: adopts the one a PRD Discovery run saved, or has BMad's product owner build it from your spec. |
 
 ## How it keeps itself honest
 
@@ -70,7 +70,8 @@ template.
 | Work-in-flight cap | 15 | Planner ceiling and per-cycle maximum |
 | Who merges an accepted PR | `agent` | `human` keeps PRs open for review |
 | Product owner, delivery lead | generic | who agents name for decisions and escalations |
-| Product spec path, planning directory, design source | unset | optional: spec file, planning artefacts, UI contract |
+| Product spec path, planning directory, design source | unset | optional: spec file, BMad ticket tree, UI contract |
+| Flow pages | `publish` | `publish`: drawn screens and progress reports become Flow pages; `review`: design reviews happen on the page; `off` |
 | Escalation channel, intake channel | unset | optional: Slack or Teams channel ids; escalations go to the first, intake, reports and the unblock digest to the second |
 | UAT logins | unset | the test users Verify signs in as |
 
@@ -88,6 +89,13 @@ Everything else is a config item you can change after installing. See
   measured.
 - Chat is optional. The pipeline works on the board alone; connect Slack or
   Teams when you want escalations, digests and Chat Intake in a channel.
-- The template bundles no skills and leaves BMAD off on every step. Attach your
-  own stack-specific skills (Rails, Django, React, …) to Tech Design,
-  Implementation and Code Review after installing.
+- The template bundles no skills. Attach your own stack-specific skills (Rails,
+  Django, React, …) to Tech Design, Implementation and Code Review after
+  installing.
+- The plan is a [BMad Method](https://github.com/bmad-code-org/BMAD-METHOD) 7
+  ticket tree. Flow installs BMad in the sessions that read or write it (Planner,
+  Scope Change, Implementation, Verify, Progress Report, Plan Bootstrap), which
+  needs Flow 1.27.0 or later; the other steps run without it. Stories are built
+  by this pipeline's own steps, not by BMad's build skills.
+- Pages need Flow's interactive pages, allowed per project in its settings.
+  Without them every step goes on without a page.

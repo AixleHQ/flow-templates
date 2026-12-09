@@ -44,10 +44,11 @@ Each is `unset` until you change it; the workflows behave sensibly without them.
 | Config item | Set it when |
 |---|---|
 | `SPEC_PATH` | you keep a product spec / PRD in the repository. Scope Change edits it through pull requests; Merge and deploy files `Spec update:` cards when staging drifts from it. |
-| `PLANNING_DIR` | you want planning artefacts (`epics.md`, `story-dependency-graph.md`, `sprint-status.yaml`). Run **Plan Bootstrap** once to create them from the spec; the Planner then also releases from the graph. |
+| `PLANNING_DIR` | you want a [BMad Method](https://github.com/bmad-code-org/BMAD-METHOD) ticket tree (`initiative-<slug>/` with epics, stories and their `after` dependencies). Run **Plan Bootstrap** once: it adopts the tree a **PRD Discovery** run saved (start it with those files as input assets) or builds one from the spec. The Planner then also releases the stories whose prerequisites are done; Implementation and Verify mark their status. |
 | `DESIGN_SOURCE` | you have a UI contract: a `DESIGN.md` path, a Figma file, or the URL of a deployed reference front. Design and Verify compare against it. |
 | `ESCALATION_CHANNEL`, `INTAKE_CHANNEL` | you connect Slack or Teams. Agents escalate to the first; Chat Intake listens on the second for messages containing `triage`, and the progress report and the unblock digest land there — so answers to the digest come back through Chat Intake. |
-| `PR_MERGE_POLICY` | `human` if people, not Verify, merge accepted pull requests. With `PLANNING_DIR` set, whoever merges then also sets the story to `done` in `sprint-status.yaml`. |
+| `PR_MERGE_POLICY` | `human` if people, not Verify, merge accepted pull requests. With `PLANNING_DIR` set, whoever merges then also marks the story `done` in the ticket tree (`tickets.py mark <tree> <E.S> done`). |
+| `PAGES` | you want something other than `publish`. `review` moves the design review of drawn screens onto the page: a project member's **Looks good** there sends the card to Implementation, **Needs changes** runs Design again with the notes; a visitor's notes count, a visitor's verdict does not. `off` turns pages off. Pages also need **Allow pages in this project** under **Interactive pages** in the project's settings. |
 
 The product owner and delivery lead names you entered at install are baked into
 the texts; change them by editing the step instructions.
@@ -88,5 +89,17 @@ Design. Or run **Task Q&A** on it first to see what the analyst makes of it.
   staging host.
 - A run is billed to the card's assignee.
 - Attach stack-specific skills to Tech Design, Implementation and Code Review;
-  the template ships none and leaves BMAD off. Turning BMAD on for a step makes
-  every session of it run `npx bmad-method install` first.
+  the template ships none.
+- BMad is on for the steps that use the ticket tree (Planner, Scope Change,
+  Implementation, Verify, Progress Report, Plan Bootstrap): Flow installs it in
+  each of their sessions first, which takes about 20 seconds and needs GitHub
+  access from the container.
+
+## Upgrading from version 2
+
+Version 2 planned with `epics.md`, `story-dependency-graph.md` and
+`sprint-status.yaml` in `PLANNING_DIR`; version 3 reads none of them. Run
+**Plan Bootstrap** once after the upgrade: it builds the ticket tree from those
+files and the spec, carries each story's status over, deletes the old files in
+its pull request and lists every story whose id changed. Cards already on the
+board keep their titles; rename the ones the list names.
