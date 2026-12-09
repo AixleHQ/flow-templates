@@ -1286,6 +1286,12 @@ workflows:
       **never rewrite an existing card's dependencies to fit yours.** Check that the result is still acyclic
       and say so: a cycle deadlocks the Planner, which will simply report nothing runnable.
 
+      **The spec, when the ask adds behaviour.** An ask that adds behaviour no requirement at `SPEC_PATH`
+      states adds that requirement to the spec in this run, on the same `docs/spec-…` branch and in the same
+      PR as its stories: a `[NEW <YYYY-MM-DD> — card #<id>]` block in the right section, as section 6 shows,
+      in the ask's own words. Never file a `Spec update:` card for it — those are Merge and deploy's drift
+      reports — so the tree and the spec never disagree about what is planned.
+
       **When `PLANNING_DIR` is set, the plan too.** The same slice lands as stories in the BMad ticket tree,
       in the same PR as any spec change (section 6). TREE is `/workspace/repo/<repo>/<PLANNING_DIR>/initiative-<slug>` (`<repo>`: the repository's folder, as the session context lists it)
       on your branch; `tickets.py` is `uv run /workspace/_bmad/method/scripts/tickets.py --project-root /workspace`.
