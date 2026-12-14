@@ -1,10 +1,11 @@
 format_version: 1
 namespace: aixle
 slug: hello-flow
-version: 1
+version: 2
 name: Hello Flow
 summary: 'Onboarding template for the Aixle Flow product tour: drag a card with a
-  company name and get a one-page HTML profile from verified sources in about 3 minutes.'
+  company name and get a one-page profile from verified sources in about 3 minutes,
+  as a picture you can preview on the card and an HTML page with working links.'
 board:
   name: Company research
   columns:
@@ -23,8 +24,8 @@ board:
       drag it to Researching.'
   - key: done
     name: Done
-    purpose: Profiles ready. The one-pager HTML is attached to the card and saved
-      in Assets.
+    purpose: Profiles ready. The one-pager is attached to the card as a PNG picture
+      and an HTML page, and both are saved in Assets.
 agents:
 - key: company_researcher
   name: company_researcher
@@ -99,7 +100,8 @@ workflows:
   name: Hello Flow
   description: Onboarding workflow for the Aixle Flow product tour, part of the getting-started
     onboarding. Drag a card titled with a company name into Researching and get a
-    one-page HTML profile from verified sources on the card in about 3 minutes.
+    one-page profile from verified sources on the card in about 3 minutes, as a PNG
+    picture to preview in Flow and an HTML page with working links.
   steps:
   - key: research_the_company
     name: Research the company
@@ -160,13 +162,13 @@ workflows:
   - key: lay_out_the_one_pager
     name: Lay out the one-pager
     instructions: |-
-      **Task.** Fill the fixed one-pager template below with the company brief from the previous step, and deliver it to the board card that started this run.
+      **Task.** Fill the fixed one-pager template below with the company brief from the previous step, take a picture of the finished page (PNG), and deliver both to the board card that started this run. The picture is what people look at in Flow: it opens in a preview right on the card. The HTML is the same page with working links, to download.
 
-      **Language: English only.** The one-pager, the card comment and the session note are in English, even when your context names another communication language. This workflow's output is English by design.
+      **Language: English only.** The one-pager, its picture, the card comment and the session note are in English, even when your context names another communication language. This workflow's output is English by design.
 
-      **File name.** `<slug>-one-pager.html`, where `<slug>` is the company name from the brief's `#` heading in lowercase, with every run of characters other than a–z and 0–9 replaced by a single `-` and no leading or trailing `-`. Examples: "Apple Inc." → `apple-inc-one-pager.html`, "Stripe" → `stripe-one-pager.html`. Use the same name everywhere below.
+      **File name.** `<slug>-one-pager.html`, where `<slug>` is the company name from the brief's `#` heading in lowercase, with every run of characters other than a–z and 0–9 replaced by a single `-` and no leading or trailing `-`. Examples: "Apple Inc." → `apple-inc-one-pager.html`, "Stripe" → `stripe-one-pager.html`. The picture is `<slug>-one-pager.png`, the same name with `.png`. Use the same names everywhere below.
 
-      **Done when.** `/workspace/outputs/<slug>-one-pager.html` exists, built from the template, it is promoted to the project's Assets under that name, it is attached to the card, the card is in **Done**, and you have called `finish_session` with the note below.
+      **Done when.** `/workspace/outputs/<slug>-one-pager.html` exists, built from the template, `/workspace/outputs/<slug>-one-pager.png` is a picture of that page, both are promoted to the project's Assets under their names, both are attached to the card, the card is in **Done**, and you have called `finish_session` with the note below.
 
       **Input.** `/workspace/assets/company-brief.md`. If it is missing or empty, call `fail_session` with "No company brief from step 1. Drag the card back to Researching to try again."
 
@@ -272,15 +274,41 @@ workflows:
       - Use only the facts in the brief; you may shorten for the tiles but never add, change or reinterpret a fact. Keep every source link.
 
       **Steps.**
+      0. First, before anything else, start installing the screenshot tools in the background, so they are ready by step 3. Run this command as is; it returns at once:
+         ```bash
+         nohup sh -c 'pip install --quiet --break-system-packages playwright && python3 -m playwright install --with-deps --only-shell chromium && touch /tmp/pw-ready || touch /tmp/pw-failed' > /tmp/pw-install.log 2>&1 &
+         ```
       1. Read the brief and fill the template. Write `/workspace/outputs/<slug>-one-pager.html`.
       2. Check the file: the `<style>` block is identical to the template, there are exactly six fact tiles, no `<strong>` ends with a colon that has nothing after it, and no placeholder text in capitals (COMPANY, URL, YYYY…) is left.
-      3. Promote the file to the project's Assets with `promote_asset`, name `<slug>-one-pager.html`.
-      4. Attach `/workspace/outputs/<slug>-one-pager.html` to the card with `board_attach_asset`.
-      5. Add a comment with `board_add_comment`: "✅ One-pager on <Company> is ready: it's attached to this card and saved in Assets as <slug>-one-pager.html."
-      6. Move the card to **Done** with `board_move_task`.
-      7. Call `finish_session` with exactly this note (fill in the company name, card number and file name): "Your one-pager on <Company> is ready. It's attached to card #<N> in Done and saved in **Assets** as `<slug>-one-pager.html`."
+      3. Take the picture with this one command, as is. It waits for the install from step 0 (installing in the foreground if that failed), opens the HTML in headless Chromium, light theme, 1040 px wide at 2x, saves a full-page screenshot, and prints `PNG OK <size>`:
+         ```bash
+         python3 - "/workspace/outputs/<slug>-one-pager.html" "/workspace/outputs/<slug>-one-pager.png" <<'PY'
+         import os, sys, time, pathlib, subprocess
+         src, out = sys.argv[1], sys.argv[2]
+         for _ in range(120):
+             if os.path.exists("/tmp/pw-ready") or os.path.exists("/tmp/pw-failed"): break
+             time.sleep(1)
+         if not os.path.exists("/tmp/pw-ready"):
+             subprocess.run("pip install --quiet --break-system-packages playwright && python3 -m playwright install --with-deps --only-shell chromium", shell=True, check=True)
+         from playwright.sync_api import sync_playwright
+         with sync_playwright() as p:
+             b = p.chromium.launch()
+             pg = b.new_page(viewport={"width": 1040, "height": 900}, device_scale_factor=2, color_scheme="light")
+             pg.goto(pathlib.Path(src).resolve().as_uri(), wait_until="load")
+             pg.screenshot(path=out, full_page=True)
+             b.close()
+         size = os.path.getsize(out)
+         print("PNG OK" if size > 50000 else "PNG TOO SMALL", size)
+         PY
+         ```
+         If it does not print `PNG OK`, read `/tmp/pw-install.log` and try once more. If you still cannot make the picture, go on with the HTML only and say so in the note.
+      4. Promote both files to the project's Assets with `promote_asset`: `<slug>-one-pager.png` and `<slug>-one-pager.html`.
+      5. Attach both to the card with `board_attach_asset`: first `/workspace/outputs/<slug>-one-pager.html`, then `/workspace/outputs/<slug>-one-pager.png`.
+      6. Add a comment with `board_add_comment`: "✅ One-pager on <Company> is ready. Open <slug>-one-pager.png in this card's Assets to read it here; <slug>-one-pager.html is the same page with working links. Both are also saved in Assets."
+      7. Move the card to **Done** with `board_move_task`.
+      8. Call `finish_session` with exactly this note (fill in the company name, card number and file names): "Your one-pager on <Company> is ready. It's attached to card #<N> in Done: open `<slug>-one-pager.png` to read it, or download `<slug>-one-pager.html` for working links. Both are saved in **Assets**."
 
-      **If `promote_asset` or a board tool fails**, still finish: say in the note what did not happen and that the file is in this run's outputs.
+      **If `promote_asset` or a board tool fails**, still finish: say in the note what did not happen and that the files are in this run's outputs.
     agent: one_pager_designer
     tools:
     - promote_asset
@@ -303,6 +331,10 @@ workflows:
       min_size: 2000
       required: true
       asset_type: document
+    - name: "*-one-pager.png"
+      min_size: 20000
+      required: false
+      asset_type: image
 triggers:
 - kind: column
   workflow: hello_flow
