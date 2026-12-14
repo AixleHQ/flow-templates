@@ -1,17 +1,18 @@
 # Hello Flow
 
-The starter template of the Aixle Flow product tour, part of the getting-started onboarding. Put a company name on a card, drag it into a column, and about three minutes later the card holds a one-page HTML profile of that company, researched from verified sources. No secrets, integrations or repositories needed.
+The starter template of the Aixle Flow product tour, part of the getting-started onboarding. Put a company name on a card, drag it into a column, and about three minutes later the card holds a one-page profile of that company, researched from verified sources. No secrets, integrations or repositories needed.
 
 ## What you get
 
 - `<company>-one-pager.html`: a self-contained one-page profile that opens offline, in light or dark mode, and prints well. It covers what the company does, key facts (founded, headquarters, employees, revenue, ownership, CEO), products and services, customers and market, recent business news, and every source with a link.
-- The file is attached to the card and saved in the project's Assets.
+- `<company>-one-pager.png`: a picture of the same page. It opens in a preview right on the card, so you can read the profile without leaving Flow.
+- Both files are attached to the card and saved in the project's Assets.
 
 ## How it works
 
 ```
 Card enters Researching  →  Research the company  →  Lay out the one-pager  →  Card in Done
-                             verified sources          fixed HTML template
+                             verified sources          fixed HTML template + PNG
 ```
 
 - **Start from the board.** Create a card titled with a company name (add the website when the name is ambiguous, for example "Acme, acme.com") in To research and drag it to Researching.
