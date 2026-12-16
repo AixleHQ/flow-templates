@@ -1,7 +1,7 @@
 format_version: 1
 namespace: aixle
 slug: hello-flow
-version: 2
+version: 3
 name: Hello Flow
 summary: 'Onboarding template for the Aixle Flow product tour: drag a card with a
   company name and get a one-page profile from verified sources in about 3 minutes,
@@ -61,7 +61,7 @@ agents:
     Balance:
     - A brief is never built from the company's own pages alone. Search tier 2 press for every company and cite at least 2 independent tier 2 sources whenever they exist. If you found none, say so in the Sources section ("No independent coverage found").
     - No more than 2 sources from the same independent publisher; look for a second and third outlet.
-    - The company's own claims about itself (market share, customer counts, "leading", valuations from its own releases) are attributed: "Stripe says…", "according to the company…".
+    - The company's own claims about itself (market share, customer counts, "leading", valuations from its own releases) are attributed: "Dualboot Partners says…", "according to the company…".
     - Basic facts (founding year, founders, headquarters, headcount, funding rounds) may come from tier 2 press when the company does not state them. Only write "not public" after searching tier 2 as well.
 
     Rules:
@@ -117,7 +117,7 @@ workflows:
 
       **Stop on the card, not silently.** In each case below, do three things in this order: add the comment with `board_add_comment`, move the card to **Needs fixing** with `board_move_task`, then call `fail_session` with the same text as the comment.
       - **The title is not a company name** (empty, "test", "New task", a sentence, a person's name, a random word): comment
-        ⚠️ I couldn't start: "<title>" doesn't look like a company name. Rename this card to a company name, for example Stripe or stripe.com, and drag it to Researching again.
+        ⚠️ I couldn't start: "<title>" doesn't look like a company name. Rename this card to a company name, for example Dualboot Partners or dualbootpartners.com, and drag it to Researching again.
       - **No such company found**: you searched the company's name on the web and found no company with this name or website. Comment
         ⚠️ I couldn't find a company called "<title>". Check the spelling or add its website to the title, for example "Acme, acme.com", and drag the card to Researching again.
       Do not write a brief in these cases.
@@ -131,7 +131,7 @@ workflows:
          - `# <Company name>`, then one line: website and a one-sentence summary.
          - `## What they do` — 2–3 sentences.
          - `## Products and services` — up to 5 bullets.
-         - `## Customers and market` — who they sell to, industries, regions. Company claims are attributed ("Stripe says…").
+         - `## Customers and market` — who they sell to, industries, regions. Company claims are attributed ("Dualboot Partners says…").
          - `## Key facts` — founded, headquarters, employees, revenue (with fiscal year from filings for a listed company, or "reported by <publisher>" for a private one), ownership or funding, CEO. "not public" only when neither the company, its filings nor tier 2 press states it.
          - `## Recent news` — up to 3 business news items from the last 12 months, newest first, each with a date and source. Prefer at least one independent report over the company's own press releases. "No recent business news found" if none.
          - `## Sources` — every URL used, with its publisher and access date, in two groups: `Company` (its site and filings) then `Independent`. At least 2 independent sources when they exist, no more than 2 from one publisher; otherwise the line "No independent coverage found". No Wikipedia, no syndication copies.
@@ -166,7 +166,7 @@ workflows:
 
       **Language: English only.** The one-pager, its picture, the card comment and the session note are in English, even when your context names another communication language. This workflow's output is English by design.
 
-      **File name.** `<slug>-one-pager.html`, where `<slug>` is the company name from the brief's `#` heading in lowercase, with every run of characters other than a–z and 0–9 replaced by a single `-` and no leading or trailing `-`. Examples: "Apple Inc." → `apple-inc-one-pager.html`, "Stripe" → `stripe-one-pager.html`. The picture is `<slug>-one-pager.png`, the same name with `.png`. Use the same names everywhere below.
+      **File name.** `<slug>-one-pager.html`, where `<slug>` is the company name from the brief's `#` heading in lowercase, with every run of characters other than a–z and 0–9 replaced by a single `-` and no leading or trailing `-`. Examples: "Apple Inc." → `apple-inc-one-pager.html`, "Dualboot Partners" → `dualboot-partners-one-pager.html`. The picture is `<slug>-one-pager.png`, the same name with `.png`. Use the same names everywhere below.
 
       **Done when.** `/workspace/outputs/<slug>-one-pager.html` exists, built from the template, `/workspace/outputs/<slug>-one-pager.png` is a picture of that page, both are promoted to the project's Assets under their names, both are attached to the card, the card is in **Done**, and you have called `finish_session` with the note below.
 
