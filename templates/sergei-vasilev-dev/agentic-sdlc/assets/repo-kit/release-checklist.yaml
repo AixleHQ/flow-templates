@@ -1,0 +1,94 @@
+roles:
+  user:
+    login: UAT_USER_LOGIN
+    password: UAT_USER_PASSWORD
+    sign_in: /login
+    lands_on: /
+  admin:
+    login: UAT_ADMIN_LOGIN
+    password: UAT_ADMIN_PASSWORD
+    sign_in: /login
+    lands_on: /admin
+
+cases:
+  - id: ENV-01
+    title: Health endpoint answers
+    suite: stand
+    role: none
+    priority: critical
+    precondition: none
+    if_precondition_missing: blocked
+    steps:
+      - Open the health path on the staging host.
+    expected: HTTP 200, and the body names the deployed commit when the app exposes one.
+    data: read-only
+
+  - id: SMK-01
+    title: User signs in and lands on the home page
+    suite: smoke
+    lane: 1
+    role: user
+    priority: critical
+    precondition: The user account exists.
+    if_precondition_missing: skip
+    steps:
+      - Open the sign-in page.
+      - Sign in with the user credentials.
+    expected: The home page opens and shows the user's name in the header.
+    data: read-only
+
+  - id: SMK-02
+    title: Admin opens the user list
+    suite: smoke
+    lane: 2
+    role: admin
+    priority: critical
+    precondition: The admin account exists.
+    if_precondition_missing: skip
+    steps:
+      - Sign in as admin.
+      - Open Users.
+    expected: The user list loads with at least one row and no error message.
+    data: read-only
+
+  - id: SMK-03
+    title: Sign-out ends the session
+    suite: smoke
+    lane: 1
+    role: user
+    priority: critical
+    precondition: none
+    if_precondition_missing: blocked
+    steps:
+      - Choose Sign out in the user menu.
+      - Press Back in the browser.
+    expected: The sign-in page opens; Back does not restore a signed-in page.
+    data: read-only
+
+  - id: SMK-04
+    title: Repeated wrong passwords lock the account
+    suite: smoke
+    serial: true
+    role: none
+    priority: standard
+    precondition: A dedicated lockout account is named in the case steps; never a shared role account.
+    if_precondition_missing: skip
+    steps:
+      - Submit a wrong password for the lockout account until the lock threshold.
+    expected: The form says the account is locked.
+    data: namespaced
+
+  - id: REG-01
+    title: Admin edits a user's display name
+    suite: regression
+    lane: 2
+    role: admin
+    priority: standard
+    precondition: A user marked as test data exists.
+    if_precondition_missing: skip
+    steps:
+      - Open the test user.
+      - Change the display name and save.
+      - Change it back and save.
+    expected: Both saves succeed and the list shows the original name at the end.
+    data: restores

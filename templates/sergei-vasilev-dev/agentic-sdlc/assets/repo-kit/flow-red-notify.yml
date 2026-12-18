@@ -1,0 +1,64 @@
+name: flow-red-notify
+
+on:
+  workflow_run:
+    workflows: [__RED_NOTIFY_WORKFLOWS__]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: flow-red-notify-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report a newly red integration branch or a red nightly run to Flow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          INTEGRATION_BRANCH: __INTEGRATION_BRANCH__
+          NIGHTLY_WORKFLOW: __NIGHTLY_E2E_WORKFLOW_NAME__
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WEBHOOK_URL: ${{ secrets.FLOW_WEBHOOK_URL }}
+          WEBHOOK_TOKEN: ${{ secrets.FLOW_WEBHOOK_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$WEBHOOK_URL" || -z "$WEBHOOK_TOKEN" ]]; then
+            echo "::warning title=not reported::FLOW_WEBHOOK_URL or FLOW_WEBHOOK_TOKEN is not set"
+            exit 0
+          fi
+          if [[ "$WORKFLOW_NAME" == "$NIGHTLY_WORKFLOW" ]]; then
+            event=nightly_red
+          else
+            if [[ "$RUN_EVENT" != "push" || "$HEAD_BRANCH" != "$INTEGRATION_BRANCH" ]]; then
+              echo "not a push run on $INTEGRATION_BRANCH; nothing to report"
+              exit 0
+            fi
+            previous=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW_ID/runs?branch=$INTEGRATION_BRANCH&event=push&status=completed&per_page=10" \
+              | python3 -c 'import json,os,sys; r=[x["conclusion"] for x in json.load(sys.stdin)["workflow_runs"] if str(x["id"])!=os.environ["RUN_ID"] and x["conclusion"] not in ("cancelled","skipped")]; print(r[0] if r else "none")')
+            echo "previous completed run on $INTEGRATION_BRANCH: $previous"
+            if [[ "$previous" != "success" ]]; then
+              echo "$INTEGRATION_BRANCH was already red; the open card owns it"
+              exit 0
+            fi
+            event=main_red
+          fi
+          payload=$(EVENT="$event" python3 -c 'import json,os; print(json.dumps({"source":"github","event":os.environ["EVENT"],"workflow":os.environ["WORKFLOW_NAME"],"branch":os.environ["HEAD_BRANCH"],"run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"],"head_sha":os.environ["HEAD_SHA"]}))')
+          curl -fsS --retry 3 -X POST "$WEBHOOK_URL" \
+            -H 'Content-Type: application/json' \
+            -H "X-Webhook-Token: $WEBHOOK_TOKEN" \
+            -d "$payload" > /dev/null
+          echo "reported $event: $WORKFLOW_NAME run $RUN_ID at $HEAD_SHA" >> "$GITHUB_STEP_SUMMARY"
