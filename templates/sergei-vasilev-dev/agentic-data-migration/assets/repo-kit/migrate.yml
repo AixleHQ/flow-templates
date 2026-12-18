@@ -1,0 +1,61 @@
+name: migrate
+run-name: migrate card-${{ inputs.card }} ${{ inputs.environment }} ${{ inputs.mode }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to run
+        type: choice
+        options: [rehearsal, uat]
+        required: true
+      mode:
+        description: dry-run | apply | apply-confirm (apply, then a second run that must write nothing) | from-scratch (empty target, then apply-confirm)
+        type: choice
+        options: [dry-run, apply, apply-confirm, from-scratch]
+        required: true
+      snapshot:
+        description: Snapshot id, or current
+        type: string
+        default: current
+      card:
+        description: Board card number
+        type: string
+        required: true
+
+concurrency:
+  group: migrate-${{ inputs.environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: __INTEGRATION_BRANCH__
+
+      - name: Run the engine
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          MODE: ${{ inputs.mode }}
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: |
+          set -euo pipefail
+          if [[ "$ENVIRONMENT" == "production" ]]; then echo "production is never started from this workflow"; exit 1; fi
+          mkdir -p out
+          __ENGINE_RUN_COMMAND__ --environment "$ENVIRONMENT" --mode "$MODE" --snapshot "$SNAPSHOT" --report out/migration-report.json
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-report
+          path: __REPORT_PATH__
+          if-no-files-found: error

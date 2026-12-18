@@ -1,0 +1,11 @@
+migration:
+  full_run_minutes: 60
+  entity_min_rows_per_second: {above_rows: 50000, rows_per_second: 500}
+  skip_path_min_rows_per_second: 5000
+  delta_minutes: 15
+  max_slowdown_vs_previous: 0.30
+
+application:
+  endpoint_default: {seconds: 1.0, kilobytes: 300, queries: 25}
+  endpoints: {}
+  waivers: []
