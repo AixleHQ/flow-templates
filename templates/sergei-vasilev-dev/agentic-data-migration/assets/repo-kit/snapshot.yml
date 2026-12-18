@@ -1,0 +1,43 @@
+name: snapshot
+run-name: snapshot card-${{ inputs.card }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      card:
+        description: Board card number
+        type: string
+        required: true
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: __INTEGRATION_BRANCH__
+
+      - name: Take a consistent copy of the legacy data
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          # Fixed dump options: changing the charset or the format rewrites the hash of every text row.
+          # Must write out/snapshot-manifest.json: snapshot_id, taken_at, source_host, server_time_zone, sha256, row_count per table.
+          __SNAPSHOT_COMMAND__
+
+      - name: Upload the manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshot-manifest
+          path: out/snapshot-manifest.json
+          if-no-files-found: error
