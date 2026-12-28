@@ -1,0 +1,96 @@
+name: sync-to-staging
+
+on:
+  push:
+    branches: [__INTEGRATION_BRANCH__]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *"
+
+concurrency:
+  group: staging-writer
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    env:
+      INTEGRATION_BRANCH: __INTEGRATION_BRANCH__
+      STAGING_BRANCH: __STAGING_BRANCH__
+      DEPLOY_WORKFLOW: __STAGING_DEPLOY_WORKFLOW__
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: __INTEGRATION_BRANCH__
+          fetch-depth: 0
+          token: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
+
+      - id: merge
+        name: Merge the integration branch into the staging branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin "$INTEGRATION_BRANCH" "$STAGING_BRANCH"
+            main=$(git rev-parse "origin/$INTEGRATION_BRANCH")
+            staging=$(git rev-parse "origin/$STAGING_BRANCH")
+            base=$(git merge-base "$main" "$staging")
+            if ! git diff --quiet "$base" "$staging"; then
+              paths=$(git diff --name-only "$base" "$staging" | head -n 50 | paste -sd, -)
+              echo "::error title=$STAGING_BRANCH carries content $INTEGRATION_BRANCH lacks::$paths"
+              {
+                echo "## $STAGING_BRANCH carries content $INTEGRATION_BRANCH lacks"
+                echo "\`$STAGING_BRANCH\` only ever receives \`$INTEGRATION_BRANCH\`. These paths differ from their merge base: $paths"
+                echo "A person resets \`$STAGING_BRANCH\` to the \`$INTEGRATION_BRANCH\` tree. Do not resolve this on \`$STAGING_BRANCH\` by hand."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            if git merge-base --is-ancestor "$main" "$staging"; then
+              echo "$INTEGRATION_BRANCH @ ${main:0:7} is already on $STAGING_BRANCH" >> "$GITHUB_STEP_SUMMARY"
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git checkout -B "$STAGING_BRANCH" "$staging"
+            if ! git merge --no-ff --no-edit -m "Merge $INTEGRATION_BRANCH (${main:0:7}) into $STAGING_BRANCH [sync-to-staging]" "$main"; then
+              conflicts=$(git diff --name-only --diff-filter=U | paste -sd, -)
+              git merge --abort
+              echo "::error title=$INTEGRATION_BRANCH does not merge into $STAGING_BRANCH::$conflicts"
+              echo "A conflict while \`$STAGING_BRANCH\` holds only \`$INTEGRATION_BRANCH\` means it drifted: a person resets it. Conflicting paths: $conflicts" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            if git push origin "HEAD:refs/heads/$STAGING_BRANCH"; then
+              echo "merged $INTEGRATION_BRANCH @ ${main:0:7} into $STAGING_BRANCH @ $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+              echo "deploy=true" >> "$GITHUB_OUTPUT"
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::warning::push rejected ($STAGING_BRANCH moved, or a workflow file needs STAGING_PUSH_TOKEN), attempt $attempt of 3"
+            sleep 5
+          done
+          echo "::error title=could not push $STAGING_BRANCH::a workflow-file change needs STAGING_PUSH_TOKEN with contents and workflows write"
+          exit 1
+
+      - name: Start the staging deploy when the push did not
+        if: steps.merge.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.merge.outputs.sha }}
+        run: |
+          set -euo pipefail
+          sleep 30
+          started=$(gh run list -R "$GITHUB_REPOSITORY" -w "$DEPLOY_WORKFLOW" -b "$STAGING_BRANCH" -L 5 --json headSha \
+            -q "[.[] | select(.headSha == \"$SHA\")] | length")
+          if [[ "$started" == "0" ]]; then
+            gh workflow run "$DEPLOY_WORKFLOW" -R "$GITHUB_REPOSITORY" --ref "$STAGING_BRANCH"
+            echo "dispatched $DEPLOY_WORKFLOW on $STAGING_BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$DEPLOY_WORKFLOW already runs for ${SHA:0:7}" >> "$GITHUB_STEP_SUMMARY"
+          fi
