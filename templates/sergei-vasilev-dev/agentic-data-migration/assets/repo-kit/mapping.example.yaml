@@ -1,0 +1,57 @@
+databases:
+  site_a:
+    disposition: migrate
+    partition: tenant-a
+  site_b:
+    disposition: excluded
+    reason: Decommissioned in 2019; no data newer than the cutoff.
+
+targets:
+  Person: {model: accounts.Person}
+  Enrollment: {model: courses.Enrollment}
+
+entities:
+  person:
+    status: proposed
+    sources: [people]
+    targets: [Person]
+    depends_on: []
+    history_date: created_at
+    filter: "deleted = 0"
+    quarantine_when: ["email is not unique inside the partition"]
+    columns:
+      id: {target: drop, reason: Legacy key; carried by the link row}
+      full_name: {target: Person.name, transform: trim}
+      email: {target: Person.email, transform: lowercase}
+      status_id: {target: Person.status, value_map: person_status}
+      calc_balance: {target: drop, reason: Cached; recomputed from payments}
+      gateway_key: {target: drop, reason: Secret; never selected}
+
+  enrollment:
+    status: proposed
+    sources: [enrollments]
+    targets: [Enrollment]
+    depends_on: [person]
+    history_date: enrolled_at
+    columns:
+      person_id: {target: Enrollment.person, resolve: link(person)}
+      enrolled_at: {target: Enrollment.created_at}
+
+derived:
+  Person.is_duplicate: {depends_on: [person]}
+
+dropped_tables:
+  cms_sessions: {reason: cms}
+  tmp_import_2012: {reason: dead}
+
+value_maps:
+  person_status:
+    keys: [database, legacy_value]
+    placeholder: unknown
+
+questions:
+  - id: MQ-1.1
+    for: client
+    text: Do inactive accounts older than five years need migrating?
+    recommended: No; exclude with a reason.
+    status: open
